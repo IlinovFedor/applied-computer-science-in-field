@@ -3,6 +3,7 @@
 #include <sstream>
 #include <vector>
 #include <cmath>
+#include <iomanip>
 
 using namespace std;
 
@@ -11,9 +12,6 @@ typedef vector<double> vd;
 
 const double EPS = 1e-9;
 const double EPS_ITER = 1e-5;
-
-vd xs;
-vector<bool> isFree;
 
 vvd readFile(const char *fileName) {
     freopen(fileName, "r", stdin);
@@ -31,30 +29,35 @@ vvd readFile(const char *fileName) {
         m.push_back(line);
     }
 
-    xs.resize(m.size());
     return m;
 }
 
 void printMatrix(const vvd &matrix) {
-    for (const auto &m1: matrix) {
-        for (const double m2: m1)
-            cout << m2 << ' ';
+    const size_t n = matrix.size();
+    for (const auto &row: matrix) {
+        for (size_t j = 0; j < row.size(); j++) {
+            if (row.size() > n && j + 1 == row.size())
+                cout << "| ";
+            cout << setw(10) << fixed << setprecision(6) << row[j] << ' ';
+        }
         cout << "\n";
     }
     cout << '\n';
 }
 
 bool findMajor(const vvd &matrix,
+               int k,
                int &majorRow,
                int &majorCol,
                double &majorVal) {
+    const int n = matrix.size();
     majorVal = 0;
     bool found = false;
 
-    for (int i = 0; i < matrix.size(); i++)
-        for (int j = 0; j < matrix.size(); j++)
+    for (int i = k; i < n; i++)
+        for (int j = k; j < n; j++)
             if (abs(matrix[i][j]) > EPS &&
-                abs(majorVal) < abs(matrix[i][j])) {
+                abs(matrix[i][j]) > abs(majorVal)) {
                 majorVal = matrix[i][j];
                 majorRow = i;
                 majorCol = j;
@@ -64,95 +67,99 @@ bool findMajor(const vvd &matrix,
     return found;
 }
 
-void sumRows(vvd &matrix,
-             const int &majorRow,
-             const int &majorCol,
-             const double &majorVal) {
-    for (int i = 0; i < matrix.size(); i++) {
-        if (i == majorRow)
-            continue;
+void swapRows(vvd &matrix, int r1, int r2) {
+    if (r1 != r2)
+        swap(matrix[r1], matrix[r2]);
+}
 
-        auto m = -(matrix[i][majorCol] / majorVal);
-        for (int j = 0; j < matrix[i].size(); j++)
-            matrix[i][j] += matrix[majorRow][j] * m;
+void swapCols(vvd &matrix, int c1, int c2) {
+    if (c1 != c2) {
+        for (auto &row: matrix)
+            swap(row[c1], row[c2]);
     }
 }
 
-void deleteMajor(vvd &matrix,
-                 const int &majorRow,
-                 const int &majorCol) {
-    vvd newMatrix;
-
-    for (int i = 0; i < matrix.size(); i++) {
-        vd line;
-        for (int j = 0; j < matrix.size() + 1; j++)
-            if (j == majorCol || i == majorRow)
-                line.push_back(0);
-            else
-                line.push_back(matrix[i][j]);
-
-        newMatrix.push_back(line);
-    }
-
-    matrix = newMatrix;
-}
-
-vd task1(vvd &matrix) {
-    static int step = 1;
+void eliminate(vvd &matrix, int k) {
     const int n = matrix.size();
+    double diag = matrix[k][k];
+    for (int j = k; j <= n; j++)
+        matrix[k][j] /= diag;
+    matrix[k][k] = 1.0;
 
-    int majorRow, majorCol;
-    double majorVal;
-    if (!findMajor(matrix, majorRow, majorCol, majorVal)) {
-        for (const auto &row: matrix)
-            if (abs(row[n]) > EPS)
-                return vd();
-        return vd(n, 0);
-    }
-    cout << "Step: " << step++ << '\n';
-    isFree[majorCol] = false;
-
-    sumRows(matrix, majorRow, majorCol, majorVal);
+    cout << "Row " << k << " normalized:\n";
     printMatrix(matrix);
 
-    vvd nextMatrix(matrix);
+    for (int i = k + 1; i < n; i++) {
+        double factor = matrix[i][k];
+        if (abs(factor) > EPS) {
+            for (int j = k; j <= n; j++)
+                matrix[i][j] -= factor * matrix[k][j];
+            matrix[i][k] = 0.0;
+        }
+    }
 
-    deleteMajor(nextMatrix, majorRow, majorCol);
-    printMatrix(nextMatrix);
-
-    auto xs = task1(nextMatrix);
-    if (xs.empty())
-        return xs;
-
-    double free = matrix[majorRow][n];
-    for (int j = 0; j < n; j++)
-        if (j != majorCol)
-            free -= matrix[majorRow][j] * xs[j];
-    xs[majorCol] = free / majorVal;
-
-    return xs;
+    printMatrix(matrix);
 }
 
-double normOct(const vvd &B) {
-    double res = 0;
-    for (int j = 0; j < B.size(); j++) {
-        double colSum = 0;
-        for (int i = 0; i < B.size(); i++)
-            colSum += abs(B[i][j]);
-        res = max(res, colSum);
+vd backSubstitution(const vvd &matrix, const vector<int> &perm, int rank) {
+    const int n = matrix.size();
+    vd x_curr(n, 0.0);
+    for (int i = rank - 1; i >= 0; i--) {
+        double sum = matrix[i][n];
+        for (int j = i + 1; j < n; j++)
+            sum -= matrix[i][j] * x_curr[j];
+        x_curr[i] = sum;
     }
-    return res;
+
+    vd x_orig(n, 0.0);
+    for (int i = 0; i < n; i++)
+        x_orig[perm[i]] = x_curr[i];
+    return x_orig;
 }
 
-double normCub(const vvd &B) {
-    double res = 0;
-    for (int i = 0; i < B.size(); i++) {
-        double rowSum = 0;
-        for (int j = 0; j < B.size(); j++)
-            rowSum += abs(B[i][j]);
-        res = max(res, rowSum);
+vd task1(vvd &matrix, bool &infinite) {
+    const int n = matrix.size();
+    infinite = false;
+
+    vector<int> perm(n);
+    for (int i = 0; i < n; i++)
+        perm[i] = i;
+
+    int rank = 0;
+    for (int k = 0; k < n; k++) {
+        cout << "Step: " << (k + 1) << '\n';
+
+        int majorRow = k, majorCol = k;
+        double majorVal = 0;
+        if (!findMajor(matrix, k, majorRow, majorCol, majorVal)) {
+            for (int i = k; i < n; i++)
+                if (abs(matrix[i][n]) > EPS) return vd();
+            infinite = true;
+            break;
+        }
+
+        cout << "Major element: a[" << majorRow << "][" << majorCol << "] = "
+             << fixed << setprecision(6) << majorVal << '\n';
+
+        if (majorRow != k) {
+            cout << "Swap row " << k << " <-> row " << majorRow << '\n';
+            swapRows(matrix, k, majorRow);
+        }
+        if (majorCol != k) {
+            cout << "Swap column " << k << " (x" << perm[k] + 1 << ") <-> column "
+                 << majorCol << " (x" << perm[majorCol] + 1 << ")\n";
+            swapCols(matrix, k, majorCol);
+            swap(perm[k], perm[majorCol]);
+        }
+
+        eliminate(matrix, k);
+        rank++;
     }
-    return res;
+
+    if (rank < n)
+        infinite = true;
+
+    return backSubstitution(matrix, perm, rank);
 }
 
 bool isDominant(const vvd &m) {
@@ -198,6 +205,28 @@ vvd makeDominant(const vvd &m) {
     return res;
 }
 
+double normOct(const vvd &B) {
+    double res = 0;
+    for (int j = 0; j < B.size(); j++) {
+        double colSum = 0;
+        for (int i = 0; i < B.size(); i++)
+            colSum += abs(B[i][j]);
+        res = max(res, colSum);
+    }
+    return res;
+}
+
+double normCub(const vvd &B) {
+    double res = 0;
+    for (int i = 0; i < B.size(); i++) {
+        double rowSum = 0;
+        for (int j = 0; j < B.size(); j++)
+            rowSum += abs(B[i][j]);
+        res = max(res, rowSum);
+    }
+    return res;
+}
+
 vd task2(const vvd &matrix) {
     int n = matrix.size();
     cout << "Task 2: Simple Iteration Method\n";
@@ -227,7 +256,7 @@ vd task2(const vvd &matrix) {
     cout << "Cubic norm      ||B||_inf = " << nCub << "\n";
 
     if (nOct < 1.0 || nCub < 1.0) {
-        cout << "Convergence condition satisfied (norm < 1).\n\n";
+        cout << "Norm < 1.\n\n";
     } else {
         cout << "Convergence condition NOT satisfied.\n\n";
     }
@@ -266,30 +295,28 @@ vd task2(const vvd &matrix) {
 }
 
 int main() {
-    auto matrix = readFile("11.in");
-    freopen("11.out", "w", stdout);
+    auto matrix = readFile("input.txt");
+    freopen("out.txt", "w", stdout);
 
     cout << "Original matrix\n";
     printMatrix(matrix);
 
     cout << "Task 1: Gauss Method\n";
     auto matrixForTask1 = matrix;
-    isFree.assign(matrixForTask1.size(), true);
 
-    auto xs1 = task1(matrixForTask1);
+    bool infinite = false;
+    auto xs1 = task1(matrixForTask1, infinite);
     if (xs1.empty()) {
         cout << "No solutions\n";
         return 0;
     }
 
-    bool infinite = false;
-    for (bool f : isFree)
-        infinite = infinite || f;
     if (infinite) {
         cout << "Infinite solutions\n";
     } else {
         cout << "\nResult task 1:\n";
-        for (double val : xs1) cout << val << ' ';
+        for (double val : xs1)
+            cout << fixed << setprecision(6) << val << ' ';
         cout << "\n\n";
     }
 

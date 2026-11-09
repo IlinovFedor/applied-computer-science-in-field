@@ -1,4 +1,5 @@
 .idea
+test/
 
 # LaTeX build artifacts
 *.aux
@@ -21,3 +22,5 @@ _minted*
 # Binaries and IDE build outputs
 lab01/main
 out/
+# CLion CMake build dirs
+cmake-build-*/

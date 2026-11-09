@@ -24,6 +24,7 @@
 \newcommand*\LabDepartment[1]{\def\Lab@Department{#1}}   % кафедра
 \newcommand*\LabDiscipline[1]{\def\Lab@Discipline{#1}}   % дисциплина
 \newcommand*\LabNumber[1]{\def\Lab@Number{#1}}           % номер работы
+\newcommand*\LabVariant[1]{\def\Lab@Variant{#1}}         % номер варианта (пусто -- строка не выводится)
 \newcommand*\LabTopic[1]{\def\Lab@Topic{#1}}             % тема
 \newcommand*\LabStudent[2]{\def\Lab@Group{#1}\def\Lab@StudentName{#2}} % {группа}{Фамилия И.О.}
 \newcommand*\LabTeacher[2]{\def\Lab@TeacherPost{#1}\def\Lab@TeacherName{#2}} % {должность}{Фамилия И.О.}
@@ -37,6 +38,7 @@
 \def\Lab@Department{Кафедра Информационные технологии и автоматизированные системы}
 \def\Lab@Discipline{Информатика в приложении к отрасли}
 \def\Lab@Number{}
+\def\Lab@Variant{}
 \def\Lab@Topic{}
 \def\Lab@Group{}
 \def\Lab@StudentName{}
@@ -103,7 +105,8 @@
     % --- дисциплина и номер работы (16 пт) ---
     {\fontsize{16pt}{\Lab@lhL}\selectfont
     \Lab@center{\Lab@Discipline}%
-    \Lab@center{Лабораторная работа №~\ifx\Lab@Number\@empty\_\_\else\Lab@Number\fi}}%
+    \Lab@center{Лабораторная работа №~\ifx\Lab@Number\@empty\_\_\else\Lab@Number\fi}%
+    \ifx\Lab@Variant\@empty\else\Lab@center{Вариант №~\Lab@Variant}\fi}%
     \vspace{\Lab@lh}%
     % --- тема ---
     \Lab@center{\Lab@topicline}%
