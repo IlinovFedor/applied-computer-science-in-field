@@ -1,0 +1,69 @@
+\chapter{Метод Ньютона (касательных)}
+\label{ch:newton}
+
+\section{Описание метода}
+
+За начальное приближение $x_0$ берется конец отрезка, удовлетворяющий условию~\eqref{eq:good-end}. В точке $(x_0, f(x_0))$ проводится касательная к графику $f(x)$, абсцисса ее пересечения с осью $Ox$ дает $x_1$, затем построение повторяется в точке $(x_1, f(x_1))$ (рис.~\ref{fig:newton}). Расчетная формула:
+\begin{equation}
+    x_{n+1} = x_n - \frac{f(x_n)}{f'(x_n)}.
+    \label{eq:newton}
+\end{equation}
+
+При таком выборе $x_0$ все приближения лежат со стороны $x_0$, приближение одностороннее. Остановка~--- по условию~\eqref{eq:stop}.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            width=12cm, height=7cm,
+            axis x line=middle, axis y line=left,
+            xmin=-0.35, xmax=2.3, ymin=-2.4, ymax=4.8,
+            xlabel={$x$}, ylabel={$y$},
+            xtick={0,1.141,1.406,2}, xticklabels={$a$, $x_2$, $x_1$, $b = x_0$},
+            ytick=\empty,
+            every axis x label/.style={at={(ticklabel* cs:1.0)}, anchor=west},
+            every axis y label/.style={at={(ticklabel* cs:1.0)}, anchor=south},
+        ]
+            \addplot[blue, thick, domain=-0.1:2.1, samples=100] {exp(x)-3};
+            \addplot[black] coordinates {(1.406,0) (2,4.389)};
+            \addplot[black] coordinates {(1.141,0) (1.406,1.080)};
+            \addplot[black, dashed] coordinates {(1.406,0) (1.406,1.080)};
+            \addplot[black, dashed] coordinates {(1.141,0) (1.141,0.131)};
+            \addplot[black, dashed] coordinates {(2,0) (2,4.389)};
+            \addplot[only marks, mark=*, mark size=1.5pt] coordinates {(2,4.389) (1.406,1.080) (1.141,0.131)};
+            \addplot[only marks, mark=o, mark size=2pt, red] coordinates {(1.0986,0)};
+            \node[red, anchor=south east] at (axis cs:1.08,0.05) {$\xi$};
+            \node[blue, anchor=east] at (axis cs:1.6,3.0) {$y = f(x)$};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Метод Ньютона ($x_0 = b$)}
+    \label{fig:newton}
+\end{figure}
+
+\section{Проверка условий и выбор начального приближения}
+
+Согласно разделу~\ref{sec:checks} $f(2)\,f''(2) > 0$, поэтому $x_0 = b = 2$. Конец $a = 1$ не подходит, так как $f(1)\,f''(1) < 0$.
+
+\section{Результаты вычислений}
+
+Шаги метода приведены в табл.~\ref{tab:newton}. Условие $|x_n - x_{n-1}| < 10^{-6}$ выполнено при $n = 6$, $\xi \approx 1{,}033393260$.
+
+\begin{table}[H]
+    \caption{Метод Ньютона}
+    \label{tab:newton}
+    \centering
+    \small
+    \begin{tabular}{|c|c|c|c|c|}
+        \hline
+        $n$ & $x_n$ & $f(x_n)$ & $f'(x_n)$ & $|x_n - x_{n-1}|$ \\
+        \hline
+        0 & $2{,}000000000$ & $6{,}600000000$ & $11{,}500000000$ \\
+        1 & $1{,}426086957$ & $1{,}721348566$ & $5{,}830737240$ & $0{,}573913043$ \\
+        2 & $1{,}130867245$ & $0{,}329709734$ & $3{,}684235280$ & $0{,}295219711$ \\
+        3 & $1{,}041375204$ & $0{,}024852264$ & $3{,}136836866$ & $0{,}089492041$ \\
+        4 & $1{,}033452489$ & $0{,}000183048$ & $3{,}090691148$ & $0{,}007922715$ \\
+        5 & $1{,}033393264$ & $0{,}000000010$ & $3{,}090347607$ & $0{,}000059226$ \\
+        6 & $1{,}033393260$ & $0{,}000000000$ & $3{,}090347588$ & $0{,}000000003$ \\
+        \hline
+    \end{tabular}
+\end{table}

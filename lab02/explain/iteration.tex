@@ -1,0 +1,199 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,landscape,margin=1.4cm]{geometry}
+\usepackage{fontspec}\setmainfont{DejaVu Serif}
+\usepackage{polyglossia}\setdefaultlanguage{russian}
+\usepackage{amsmath,amssymb,pgfplots,tikz}\pgfplotsset{compat=1.18}
+\usepackage{parskip}
+\pagestyle{empty}
+\newcommand{\pane}[2]{\noindent\begin{minipage}[t]{0.47\linewidth}\vspace{0pt}#1\end{minipage}\hfill\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}#2\end{minipage}\newpage}
+\begin{document}
+
+\pane{\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=\linewidth,axis x line=bottom,axis y line=left,
+xmin=0.9,xmax=2.1,ymin=0.9,ymax=2.1,clip=false,xlabel={$x$},ylabel={$y$},
+every axis x label/.style={at={(ticklabel* cs:1.0)},anchor=west},
+every axis y label/.style={at={(ticklabel* cs:1.0)},anchor=south},xtick={1,2},ytick={1,1.0087,1.426,2},yticklabels={$1$,$\varphi(1)$,$\varphi(2)$,$2$}]
+\addplot[black,domain=0.9:2.1]{x};
+\addplot[gray,dashed] coordinates{(1,1) (2,1) (2,2) (1,2) (1,1)};
+\addplot[blue,very thick,domain=0.9:2.1,samples=200]{x-(x^3-0.2*x^2+0.3*x-1.2)/11.5};
+\addplot[gray,dotted] coordinates{(1,0.9) (1,1.0087) (0.9,1.0087)};
+\addplot[gray,dotted] coordinates{(2,0.9) (2,1.426) (0.9,1.426)};
+\addplot[only marks,mark=*] coordinates{(1,1.0087) (2,1.426)};
+\addplot[only marks,mark=o,mark size=3pt,thick] coordinates{(1.0333932604,1.0333932604)};
+\node[anchor=south east] at (axis cs:2.08,2.0) {$y=x$};
+\node[blue,anchor=north west] at (axis cs:1.5,1.15) {$y=\varphi(x)$};
+\node[anchor=north west] at (axis cs:1.0333932604,1.0333932604) {$\xi$};
+\node[gray,anchor=north east] at (axis cs:2,2) {\small квадрат $[1;2]^2$};
+\end{axis}
+\end{tikzpicture}
+}{\section*{Метод итераций: учебная картинка}
+Уравнение $x^3-0{,}2x^2+0{,}3x-1{,}2=0$, корень $\xi\approx1{,}0334$ на $[1;2]$.
+
+\textbf{Идея.} Переписываем $f(x)=0$ в виде
+$$x=\varphi(x),\qquad \varphi(x)=x-\frac{f(x)}{k},\quad k=11{,}5.$$
+Это то же уравнение: $x=x-f/k \iff f=0$.
+
+\textbf{Картинка.} Рисуем две линии: прямую $y=x$ (чёрная) и график $y=\varphi(x)$ (синий). Корень~--- там, где они \textbf{пересекаются}: в этой точке $x=\varphi(x)$.
+
+\textbf{Почему корень не убежит с отрезка.} $\varphi$ возрастает, $\varphi(1)=1{,}0087$, $\varphi(2)=1{,}426$. Значит, при любом $x\in[1;2]$ значение $\varphi(x)$ тоже в $[1;2]$: синяя линия не выходит из серого квадрата. Итерации остаются на отрезке.
+
+Корень у левого края, поэтому дальше смотрим через <<лупу>> около $x=1$.}
+
+\pane{\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=\linewidth,axis x line=bottom,axis y line=left,
+xmin=0.998,xmax=1.022,ymin=0.998,ymax=1.022,clip=false,xlabel={$x$},ylabel={$y$},
+every axis x label/.style={at={(ticklabel* cs:1.0)},anchor=west},
+every axis y label/.style={at={(ticklabel* cs:1.0)},anchor=south},xtick={1,1.008695652173913,1.0151800200828327},xticklabels={$x_0$,$x_1$,$x_2$},ytick=\empty]
+\addplot[black,domain=0.998:1.022]{x};
+\addplot[blue,very thick,domain=0.998:1.022,samples=200]{x-(x^3-0.2*x^2+0.3*x-1.2)/11.5};
+\addplot[red,very thick,->] coordinates{(1.0,0.998) (1.0,1.008695652173913)};
+\addplot[orange,very thick,->] coordinates{(1.0,1.008695652173913) (1.008695652173913,1.008695652173913)};
+\addplot[red,very thick,->] coordinates{(1.008695652173913,1.008695652173913) (1.008695652173913,1.0151800200828327)};
+\addplot[orange,very thick,->] coordinates{(1.008695652173913,1.0151800200828327) (1.0151800200828327,1.0151800200828327)};
+\addplot[gray,dotted] coordinates{(1.008695652173913,0.998) (1.008695652173913,1.008695652173913)};
+\addplot[gray,dotted] coordinates{(1.0151800200828327,0.998) (1.0151800200828327,1.0151800200828327)};
+\node[red,anchor=east,align=right] at (axis cs:1.0,1.0033478260869564) {\small \textcircled{1} вверх\\\small до $\varphi$};
+\node[orange,anchor=south] at (axis cs:1.0043478260869565,1.008695652173913) {\small \textcircled{2} вправо до $y=x$};
+\node[anchor=north west] at (axis cs:1.0003,1.0003) {\small $(x_0,x_0)$};
+\node[anchor=south east] at (axis cs:1.022,1.022) {$y=x$};
+\node[blue,anchor=south] at (axis cs:1.002,1.006) {$y=\varphi(x)$};
+\end{axis}
+\end{tikzpicture}
+}{\section*{Как строится один шаг}
+Формула шага: $x_{n+1}=\varphi(x_n)$. На картинке это два движения:
+
+\textcircled{1} \textbf{Вверх до синей линии.} Из точки $x_0=1$ поднимаемся до $y=\varphi(x)$. Высота, на которой оказались,~--- это $\varphi(x_0)=x_1$.
+
+\textcircled{2} \textbf{Вправо до прямой $y=x$.} На прямой $y=x$ абсцисса равна ординате, поэтому, придя на неё, мы <<переносим>> значение $x_1$ с оси $y$ на ось $x$. Теперь стоим над $x_1$.
+
+Дальше снова: вверх до $\varphi$ (получаем $x_2$), вправо до $y=x$, и так далее.
+
+\medskip
+\begin{tabular}{c|c|c|c}
+$n$ & $x_n$ & $x_{n+1}=\varphi(x_n)$ & $\xi-x_n$\\\hline
+0 & $1{,}000000$ & $1{,}008696$ & $0{,}03339$\\
+1 & $1{,}008696$ & $1{,}015180$ & $0{,}02470$\\
+2 & $1{,}015180$ & $1{,}019991$ & $0{,}01821$\\
+3 & $1{,}019991$ & $1{,}023548$ & $0{,}01340$\\
+4 & $1{,}023548$ & $1{,}026169$ & $0{,}00985$\\
+\end{tabular}}
+
+\pane{\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=\linewidth,axis x line=bottom,axis y line=left,
+xmin=0.998,xmax=1.037,ymin=0.998,ymax=1.037,clip=false,xlabel={$x$},ylabel={$y$},
+every axis x label/.style={at={(ticklabel* cs:1.0)},anchor=west},
+every axis y label/.style={at={(ticklabel* cs:1.0)},anchor=south},xtick={1,1.008695652173913,1.0151800200828327,1.0199912575919516},xticklabels={$x_0$,$x_1$,$x_2$,$x_3$},ytick=\empty]
+\addplot[black,domain=0.998:1.037]{x};
+\addplot[blue,very thick,domain=0.998:1.037,samples=200]{x-(x^3-0.2*x^2+0.3*x-1.2)/11.5};
+\addplot[red,thick] coordinates{(1.0,1.0) (1.0,1.008695652173913) (1.008695652173913,1.008695652173913) (1.008695652173913,1.0151800200828327) (1.0151800200828327,1.0151800200828327) (1.0151800200828327,1.0199912575919516) (1.0199912575919516,1.0199912575919516) (1.0199912575919516,1.0235476351924162) (1.0235476351924162,1.0235476351924162) (1.0235476351924162,1.02616904613524) (1.02616904613524,1.02616904613524) (1.02616904613524,1.0280972506584294) (1.0280972506584294,1.0280972506584294) (1.0280972506584294,1.0295133651085915) (1.0295133651085915,1.0295133651085915) (1.0295133651085915,1.0305522021073066) (1.0305522021073066,1.0305522021073066) (1.0305522021073066,1.031313634418715) (1.031313634418715,1.031313634418715) (1.031313634418715,1.0318713938480482) (1.0318713938480482,1.0318713938480482) (1.0318713938480482,1.03227977499977) (1.03227977499977,1.03227977499977) (1.03227977499977,1.0325786847952796) (1.0325786847952796,1.0325786847952796) (1.0325786847952796,1.0327974150616912) (1.0327974150616912,1.0327974150616912) (1.0327974150616912,1.0329574446177032) (1.0329574446177032,1.0329574446177032)};
+\addplot[only marks,mark=o,mark size=3pt,thick] coordinates{(1.0333932604,1.0333932604)};
+\node[anchor=south east] at (axis cs:1.037,1.037) {$y=x$};
+\node[blue,anchor=north west] at (axis cs:1.02,1.024) {$y=\varphi(x)$};
+\node[anchor=north west] at (axis cs:1.0333932604,1.0333932604) {$\xi$};
+\end{axis}
+\end{tikzpicture}
+}{\section*{Лесенка при $k=11{,}5$}
+Повторяя шаги, получаем \textbf{лесенку}, которая упирается в пересечение $\xi$.
+
+\textbf{Почему лесенка, а не спираль.} Синяя линия \textbf{возрастает}: $\varphi'(x)\ge0$. Поэтому все $x_n$ лежат по одну сторону от корня (слева) и монотонно растут~--- \textbf{одностороннее} приближение.
+
+\textbf{Почему ступеньки уменьшаются.} Наклон синей линии $\varphi'$ меньше наклона прямой $y=x$ (который равен 1). Высота каждой следующей ступеньки~--- это предыдущая, умноженная на наклон $\varphi'$:
+$$\xi-x_{n+1}\approx\varphi'(\xi)\,(\xi-x_n),\qquad \varphi'(\xi)=1-\frac{3{,}09}{11{,}5}=0{,}731.$$
+Каждая ступенька $\approx73\%$ от предыдущей~--- отсюда 34 шага.
+
+\textbf{$q$} $=\max|\varphi'|$ на $[1;2]$~--- самый большой наклон синей линии:
+$$\varphi'(x)=1-\frac{f'(x)}{k}\in[0;\,0{,}748],\quad q=0{,}748<1.$$
+Если $q<1$, синяя линия везде положе прямой $y=x$, и ступеньки обязательно сжимаются.}
+
+\pane{\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=\linewidth,axis x line=bottom,axis y line=left,
+xmin=0.9,xmax=2.1,ymin=0.9,ymax=2.1,clip=false,xlabel={$x$},ylabel={$y$},
+every axis x label/.style={at={(ticklabel* cs:1.0)},anchor=west},
+every axis y label/.style={at={(ticklabel* cs:1.0)},anchor=south},xtick={1,1.63,2},xticklabels={$1$,$1{,}63$,$2$},ytick=\empty]
+\addplot[black,domain=0.9:2.1]{x};
+\addplot[blue,very thick,domain=0.9:2.1,samples=200]{x-(x^3-0.2*x^2+0.3*x-1.2)/7.2};
+\addplot[gray,dashed] coordinates{(1,1) (2,1) (2,2) (1,2) (1,1)};
+\addplot[only marks,mark=o,mark size=3pt,thick] coordinates{(1.0333932604,1.0333932604)};
+\addplot[gray,dotted] coordinates{(1.63,0.9) (1.63,1.6)};
+\node[anchor=south east] at (axis cs:2.08,2.0) {$y=x$};
+\node[blue,anchor=south] at (axis cs:1.63,1.32) {вершина: $\varphi'=0$};
+\end{axis}
+\end{tikzpicture}
+}{\section*{Что меняет $k$: общий вид при $k=7{,}2$}
+$k$ задаёт, насколько наклонена синяя линия: $\varphi'(x)=1-\dfrac{f'(x)}{k}$.
+
+При $k=Q=11{,}5$ (стр.~1) $\varphi'\ge0$ на всём отрезке: синяя линия только растёт.
+
+При $k=7{,}2$ на правой части отрезка $f'(x)>7{,}2$ и $\varphi'<0$: у синей линии появляется \textbf{вершина} в точке $x\approx1{,}63$, дальше она падает. Это значит, что $\varphi$ уже не монотонна, и проверять <<не выходит ли из квадрата>> по одним концам нельзя.
+
+Зато наклон по модулю везде меньше: $|\varphi'|\le0{,}597$, то есть $q=0{,}597$~--- метод быстрее.}
+
+\pane{\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=\linewidth,axis x line=bottom,axis y line=left,
+xmin=0.998,xmax=1.037,ymin=0.998,ymax=1.037,clip=false,xlabel={$x$},ylabel={$y$},
+every axis x label/.style={at={(ticklabel* cs:1.0)},anchor=west},
+every axis y label/.style={at={(ticklabel* cs:1.0)},anchor=south},xtick={1.0,1.0138888888888888,1.0221082527196692,1.0269008487763391},xticklabels={$x_0$,$x_1$,$x_2$,$x_3$},ytick=\empty]
+\addplot[black,domain=0.998:1.037]{x};
+\addplot[blue,very thick,domain=0.998:1.037,samples=200]{x-(x^3-0.2*x^2+0.3*x-1.2)/7.2};
+\addplot[red,thick] coordinates{(1.0,1.0) (1.0,1.0138888888888888) (1.0138888888888888,1.0138888888888888) (1.0138888888888888,1.0221082527196692) (1.0221082527196692,1.0221082527196692) (1.0221082527196692,1.0269008487763391) (1.0269008487763391,1.0269008487763391) (1.0269008487763391,1.0296705481840231) (1.0296705481840231,1.0296705481840231) (1.0296705481840231,1.031262816802192) (1.031262816802192,1.031262816802192) (1.031262816802192,1.0321754081536572) (1.0321754081536572,1.0321754081536572) (1.0321754081536572,1.0326975313827997) (1.0326975313827997,1.0326975313827997) (1.0326975313827997,1.032995953766328) (1.032995953766328,1.032995953766328) (1.032995953766328,1.0331664201542745) (1.0331664201542745,1.0331664201542745) (1.0331664201542745,1.033263762670816) (1.033263762670816,1.033263762670816)};
+\addplot[only marks,mark=o,mark size=3pt,thick] coordinates{(1.0333932604,1.0333932604)};
+\node[anchor=south east] at (axis cs:1.037,1.037) {$y=x$};
+\end{axis}
+\end{tikzpicture}
+}{\section*{$k=7{,}2$ около корня}
+Около корня $f'(\xi)=3{,}09<7{,}2$, поэтому $\varphi'(\xi)=1-\frac{3{,}09}{7{,}2}=0{,}571>0$: здесь синяя линия растёт, и снова получается \textbf{лесенка}, только ступеньки сжимаются быстрее ($57\%$ вместо $73\%$). Итог~--- 19 шагов вместо 34.
+
+\textbf{Почему в отчёте всё же $k=Q$.} При $k=Q$ условие $0\le\varphi'\le q<1$ выполнено на всём отрезке, и обоснование укладывается в одну строку по концам отрезка. При $k=7{,}2$ пришлось бы отдельно разбирать участок, где $\varphi'<0$.}
+
+\pane{\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=\linewidth,axis x line=bottom,axis y line=left,
+xmin=0.995,xmax=1.056,ymin=0.995,ymax=1.056,clip=false,xlabel={$x$},ylabel={$y$},
+every axis x label/.style={at={(ticklabel* cs:1.0)},anchor=west},
+every axis y label/.style={at={(ticklabel* cs:1.0)},anchor=south},xtick={1.0,1.0499999999999998,1.0239375000000002,1.038419061390747},xticklabels={$x_0$,$x_1$,$x_2$,$x_3$},ytick=\empty]
+\addplot[black,domain=0.995:1.056]{x};
+\addplot[blue,very thick,domain=0.995:1.056,samples=200]{x-(x^3-0.2*x^2+0.3*x-1.2)/2.0};
+\addplot[red,thick] coordinates{(1.0,1.0) (1.0,1.0499999999999998) (1.0499999999999998,1.0499999999999998) (1.0499999999999998,1.0239375000000002) (1.0239375000000002,1.0239375000000002) (1.0239375000000002,1.038419061390747) (1.038419061390747,1.038419061390747) (1.038419061390747,1.0306166346510812) (1.0306166346510812,1.0306166346510812) (1.0306166346510812,1.0348958350779762) (1.0348958350779762,1.0348958350779762) (1.0348958350779762,1.0325708205207726) (1.0325708205207726,1.0325708205207726) (1.0325708205207726,1.0338406525630492) (1.0338406525630492,1.0338406525630492) (1.0338406525630492,1.0331490636898844) (1.0331490636898844,1.0331490636898844)};
+\addplot[only marks,mark=o,mark size=3pt,thick] coordinates{(1.0333932604,1.0333932604)};
+\node[anchor=south east] at (axis cs:1.056,1.056) {$y=x$};
+\end{axis}
+\end{tikzpicture}
+}{\section*{$k=2$: спираль}
+Если $k$ меньше наклона $f'$ около корня ($3{,}09$), то $\varphi'(\xi)=1-\frac{3{,}09}{2}=-0{,}545<0$: синяя линия около корня \textbf{падает}.
+
+Тогда после <<вверх до $\varphi$>> мы оказываемся по другую сторону корня, и путь закручивается в \textbf{спираль}: $x_0<\xi$, $x_1>\xi$, $x_2<\xi$, \dots~--- \textbf{двустороннее} приближение.
+
+Спираль сжимается, потому что $|\varphi'(\xi)|=0{,}545<1$. Каждый виток примерно вдвое меньше предыдущего.
+
+(Условие $k>Q/2=5{,}75$ здесь нарушено, поэтому на всём $[1;2]$ сходимость не гарантирована; около корня просто повезло.)}
+
+\pane{\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=\linewidth,axis x line=bottom,axis y line=left,
+xmin=0.9,xmax=1.15,ymin=0.9,ymax=1.15,clip=true,xlabel={$x$},ylabel={$y$},
+every axis x label/.style={at={(ticklabel* cs:1.0)},anchor=west},
+every axis y label/.style={at={(ticklabel* cs:1.0)},anchor=south},xtick={1.0,1.0714285714285714,0.9844335693461057,1.0876249567171337},xticklabels={$x_0$,$x_1$,$x_2$,$x_3$},ytick=\empty]
+\addplot[black,domain=0.9:1.15]{x};
+\addplot[blue,very thick,domain=0.9:1.15,samples=200]{x-(x^3-0.2*x^2+0.3*x-1.2)/1.4};
+\addplot[red,thick] coordinates{(1.0,1.0) (1.0,1.0714285714285714) (1.0714285714285714,1.0714285714285714) (1.0714285714285714,0.9844335693461057) (0.9844335693461057,0.9844335693461057) (0.9844335693461057,1.0876249567171337) (1.0876249567171337,1.0876249567171337) (1.0876249567171337,0.9617078545270903) (0.9617078545270903,0.9617078545270903) (0.9617078545270903,1.1095633985746423) (1.1095633985746423,1.1095633985746423)};
+\addplot[only marks,mark=o,mark size=3pt,thick] coordinates{(1.0333932604,1.0333932604)};
+\node[anchor=south east] at (axis cs:1.13,1.13) {$y=x$};
+\end{axis}
+\end{tikzpicture}
+}{\section*{$k=1{,}4$: расходимость}
+Здесь $\varphi'(\xi)=1-\frac{3{,}09}{1{,}4}=-1{,}21$: синяя линия падает \textbf{круче} прямой $y=x$.
+
+Каждый виток спирали \textbf{больше} предыдущего в $1{,}21$ раза~--- точки разлетаются от корня. Метод расходится.
+
+Это ровно случай $|\varphi'|>1$. Чтобы такого не было нигде на отрезке, нужно $|\varphi'|<1$ везде, то есть
+$$0<\frac{f'(x)}{k}<2\iff k>\frac{f'(x)}{2}\ \ \forall x\iff k>\frac{Q}{2}.$$
+Самое опасное место~--- где $f'$ наибольшая ($Q$).}
+
+\section*{Итог}
+\begin{tabular}{p{0.2\linewidth}p{0.72\linewidth}}
+$Q=\max|f'|=11{,}5$ & самый крутой наклон $f$ на $[1;2]$. Ограничивает $k$ снизу: $k>Q/2=5{,}75$, иначе где-то $|\varphi'|>1$ (как при $k=1{,}4$).\\[4pt]
+$k=11{,}5$ & число в $\varphi(x)=x-f(x)/k$, задаёт наклон синей линии $\varphi'=1-f'/k$. Выбрали $k=Q$: тогда $\varphi'\ge0$ везде~--- лесенка.\\[4pt]
+$q=\max|\varphi'|=0{,}748$ & самый большой наклон синей линии. $q<1$~--- ступеньки (витки) сжимаются, метод сходится. Чем меньше $q$, тем быстрее.\\[4pt]
+$\varphi'>0$ / $\varphi'<0$ & лесенка, одна сторона / спираль, две стороны.\\[4pt]
+Остановка & $|x_n-x_{n-1}|\le\varepsilon\frac{1-q}{q}=3{,}37\cdot10^{-7}$: последняя ступенька меньше оставшегося пути до $\xi$ примерно в $\frac{q}{1-q}\approx3$ раза, поэтому ждём, пока она станет втрое меньше $\varepsilon$.
+\end{tabular}
+
+\end{document}

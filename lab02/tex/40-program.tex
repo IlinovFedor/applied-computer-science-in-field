@@ -1,0 +1,97 @@
+\chapter{Программная реализация}
+\label{ch:program}
+
+
+Программа написана на языке C++ (файл \texttt{main.cpp}). Данные читаются из файла \texttt{11.in} функцией \texttt{readFile} (листинг~\ref{lst:read}), протокол всех шагов выводится в файл \texttt{11.out}.
+
+\begin{listing}[H]
+    \cppfile[firstline=23,lastline=40,firstnumber=23,autogobble]{../main.cpp}
+    \caption{Функция readFile для чтения исходных данных}
+    \label{lst:read}
+\end{listing}
+
+Многочлен $f(x)$ задается вектором коэффициентов \texttt{P}. Коэффициенты производных строит функция \texttt{derivative}, значения вычисляются по схеме Горнера функцией \texttt{horner} (листинг~\ref{lst:poly}), через нее определены $f(x)$, $f'(x)$, $f''(x)$ (листинг~\ref{lst:f}).
+
+\begin{listing}[H]
+    \cppfile[firstline=42,lastline=55,firstnumber=42,autogobble]{../main.cpp}
+    \caption{Функции derivative и horner}
+    \label{lst:poly}
+\end{listing}
+
+\begin{listing}[H]
+    \cppfile[firstline=57,lastline=67,firstnumber=57,autogobble]{../main.cpp}
+    \caption{Функции f, df, d2f}
+    \label{lst:f}
+\end{listing}
+
+Перед уточнением функция \texttt{checkInterval} проверяет условие $f(a)\,f(b) < 0$ и знаки $f'(x)$, $f''(x)$ на концах отрезка (листинг~\ref{lst:check}).
+
+\begin{listing}[H]
+    \cppfile[firstline=94,lastline=110,firstnumber=94,autogobble]{../main.cpp}
+    \caption{Функция checkInterval}
+    \label{lst:check}
+\end{listing}
+
+Метод половинного деления реализован в функции \texttt{bisection} (листинг~\ref{lst:bisection}). В строке~119 записано условие продолжения $b_n - a_n \ge \varepsilon$.
+
+\begin{listing}[H]
+    \cppfile[firstline=112,lastline=132,firstnumber=112,autogobble]{../main.cpp}
+    \caption{Функция bisection}
+    \label{lst:bisection}
+\end{listing}
+
+Метод хорд реализован в функции \texttt{chord} (листинг~\ref{lst:chord}). Неподвижный конец выбирается по знаку $f(b)\,f''(b)$ (строка~136), строки~148--152 соответствуют формулам~\eqref{eq:chord-b} и~\eqref{eq:chord-a}.
+
+\begin{listing}[H]
+    \cppfile[firstline=134,lastline=163,firstnumber=134,autogobble]{../main.cpp}
+    \caption{Функция chord}
+    \label{lst:chord}
+\end{listing}
+
+Метод Ньютона реализован в функции \texttt{newton} (листинг~\ref{lst:newton}): $x_0$ выбирается по условию~\eqref{eq:good-end} (строка~167), шаг~--- по формуле~\eqref{eq:newton} (строка~176).
+
+\begin{listing}[H]
+    \cppfile[firstline=165,lastline=186,firstnumber=165,autogobble]{../main.cpp}
+    \caption{Функция newton}
+    \label{lst:newton}
+\end{listing}
+
+Комбинированный метод реализован в функции \texttt{combined} (листинг~\ref{lst:combined}). Переменные \texttt{lo} и \texttt{hi} хранят $\underline{x}_n$ и $\overline{x}_n$, строки~205--206 соответствуют формулам~\eqref{eq:comb-b}.
+
+\begin{listing}[H]
+    \cppfile[firstline=188,lastline=218,firstnumber=188,autogobble]{../main.cpp}
+    \caption{Функция combined}
+    \label{lst:combined}
+\end{listing}
+
+Метод итераций реализован в функции \texttt{iteration}. В первой части (листинг~\ref{lst:iter-prep}) вычисляются $Q$, $k = Q$ со знаком $f'(x)$, $q$ и порог остановки~\eqref{eq:iter-stop}. Так как $f'(x)$ монотонна на $[a, b]$, экстремумы $|f'(x)|$ и $|\varphi'(x)|$ достигаются на концах отрезка.
+
+\begin{listing}[H]
+    \cppfile[firstline=220,lastline=240,firstnumber=220,autogobble]{../main.cpp}
+    \caption{Функция iteration: выбор k и проверка сходимости}
+    \label{lst:iter-prep}
+\end{listing}
+
+Во второй части (листинг~\ref{lst:iter-loop}) выполняются итерации $x_{n+1} = \varphi(x_n)$.
+
+\begin{listing}[H]
+    \cppfile[firstline=242,lastline=257,firstnumber=242,autogobble]{../main.cpp}
+    \caption{Функция iteration: итерационный цикл}
+    \label{lst:iter-loop}
+\end{listing}
+
+Функция \texttt{main} (листинг~\ref{lst:main}) читает данные, строит производные и вызывает методы.
+
+\begin{listing}[H]
+    \cppfile[firstline=265,lastline=303,firstnumber=265,autogobble]{../main.cpp}
+    \caption{Функция main}
+    \label{lst:main}
+\end{listing}
+
+Вспомогательные функции \texttt{printPoly}, \texttt{printRow}, \texttt{printHeader} и \texttt{fmt} только форматируют вывод.
+
+Для варианта №~11 функция \texttt{checkInterval} подтвердила условия раздела~\ref{sec:checks}:
+\begin{gather*}
+    f(1) = -0{,}1, \quad f(2) = 6{,}6, \\
+    f'(1) = 2{,}9, \quad f'(2) = 11{,}5, \quad f''(1) = 5{,}6, \quad f''(2) = 11{,}6.
+\end{gather*}

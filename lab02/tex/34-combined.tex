@@ -1,0 +1,84 @@
+\chapter{Комбинированный метод хорд и касательных}
+\label{ch:combined}
+
+\section{Описание метода}
+
+Одновременно строятся приближения к корню по недостатку $\underline{x}_n$ и по избытку $\overline{x}_n$: с конца, удовлетворяющего условию~\eqref{eq:good-end}, применяется метод касательных, с другого конца~--- метод хорд, проведенных через точки $(\underline{x}_n, f(\underline{x}_n))$ и $(\overline{x}_n, f(\overline{x}_n))$ (рис.~\ref{fig:combined}). Начальные значения $\underline{x}_0 = a$, $\overline{x}_0 = b$.
+\begin{itemize}
+    \item если $f(a)\,f''(x) > 0$ на $[a, b]$:
+    \begin{equation}
+        \underline{x}_{n+1} = \underline{x}_n - \frac{f(\underline{x}_n)}{f'(\underline{x}_n)}, \qquad
+        \overline{x}_{n+1} = \overline{x}_n - \frac{f(\overline{x}_n)}{f(\overline{x}_n) - f(\underline{x}_n)}\,(\overline{x}_n - \underline{x}_n);
+    \end{equation}
+    \item если $f(b)\,f''(x) > 0$ на $[a, b]$:
+    \begin{equation}
+        \underline{x}_{n+1} = \underline{x}_n - \frac{f(\underline{x}_n)}{f(\overline{x}_n) - f(\underline{x}_n)}\,(\overline{x}_n - \underline{x}_n), \qquad
+        \overline{x}_{n+1} = \overline{x}_n - \frac{f(\overline{x}_n)}{f'(\overline{x}_n)}.
+        \label{eq:comb-b}
+    \end{equation}
+\end{itemize}
+
+Корень всегда лежит между $\underline{x}_n$ и $\overline{x}_n$, приближение двустороннее. Расчет ведется до $|\overline{x}_n - \underline{x}_n| < \varepsilon$, за корень принимается $\frac{\underline{x}_n + \overline{x}_n}{2}$ с погрешностью не более $\frac{\varepsilon}{2}$.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            width=12cm, height=7cm,
+            axis x line=middle, axis y line=left,
+            xmin=-0.35, xmax=2.3, ymin=-2.4, ymax=4.8,
+            xlabel={$x$}, ylabel={$y$},
+            xtick={0,0.626,1.406,2},
+            xticklabels={$\underline{x}_0 = a$, , $\overline{x}_1$, $\overline{x}_0 = b$},
+            ytick=\empty,
+            every axis x label/.style={at={(ticklabel* cs:1.0)}, anchor=west},
+            every axis y label/.style={at={(ticklabel* cs:1.0)}, anchor=south},
+        ]
+            \addplot[blue, thick, domain=-0.1:2.1, samples=100] {exp(x)-3};
+            \addplot[black] coordinates {(0,-2) (2,4.389)};
+            \addplot[black] coordinates {(0.626,-1.130) (1.406,1.080)};
+            \addplot[black] coordinates {(1.406,0) (2,4.389)};
+            \addplot[black] coordinates {(1.141,0) (1.406,1.080)};
+            \addplot[black, dashed] coordinates {(0.626,-0.6) (0.626,-1.130)};
+            \addplot[black, dashed] coordinates {(1.406,0) (1.406,1.080)};
+            \addplot[black, dashed] coordinates {(2,0) (2,4.389)};
+            \addplot[only marks, mark=*, mark size=1.5pt] coordinates {(0,-2) (0.626,-1.130) (1.406,1.080) (2,4.389)};
+            \addplot[only marks, mark=o, mark size=2pt, red] coordinates {(1.0986,0)};
+            \node at (axis cs:0.626,0) [anchor=south east] {$\underline{x}_1$};
+            \node[red, anchor=south east] at (axis cs:1.08,0.05) {$\xi$};
+            \node[blue, anchor=east] at (axis cs:1.6,3.0) {$y = f(x)$};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Комбинированный метод хорд и касательных}
+    \label{fig:combined}
+\end{figure}
+
+\section{Проверка условий и выбор начальных приближений}
+
+Согласно разделу~\ref{sec:checks} $f(b)\,f''(x) > 0$, поэтому расчет ведется по формулам~\eqref{eq:comb-b}: с конца $a$~--- метод хорд, с конца $b$~--- метод касательных, $\underline{x}_0 = 1$, $\overline{x}_0 = 2$.
+
+\section{Результаты вычислений}
+
+Шаги метода приведены в табл.~\ref{tab:combined}. Условие $|\overline{x}_n - \underline{x}_n| < 10^{-6}$ выполнено при $n = 5$:
+\begin{equation*}
+    \xi \approx \frac{1{,}033393260 + 1{,}033393264}{2} = 1{,}033393262.
+\end{equation*}
+
+\begin{table}[H]
+    \caption{Комбинированный метод хорд и касательных}
+    \label{tab:combined}
+    \centering
+    \small
+    \begin{tabular}{|c|c|c|c|c|c|}
+        \hline
+        $n$ & $\underline{x}_n$ & $\overline{x}_n$ & $\overline{x}_n - \underline{x}_n$ & $f(\underline{x}_n)$ & $f(\overline{x}_n)$ \\
+        \hline
+        0 & $1{,}000000000$ & $2{,}000000000$ & $1{,}000000000$ & $-0{,}100000000$ & $6{,}600000000$ \\
+        1 & $1{,}014925373$ & $1{,}426086957$ & $0{,}411161583$ & $-0{,}056089346$ & $1{,}721348566$ \\
+        2 & $1{,}027900107$ & $1{,}130867245$ & $0{,}102967138$ & $-0{,}016888406$ & $0{,}329709734$ \\
+        3 & $1{,}032917303$ & $1{,}041375204$ & $0{,}008457901$ & $-0{,}001470216$ & $0{,}024852264$ \\
+        4 & $1{,}033389711$ & $1{,}033452489$ & $0{,}000062778$ & $-0{,}000010969$ & $0{,}000183048$ \\
+        5 & $1{,}033393260$ & $1{,}033393264$ & $0{,}000000003$ & $-0{,}000000001$ & $0{,}000000010$ \\
+        \hline
+    \end{tabular}
+\end{table}

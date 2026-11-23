@@ -1,261 +1,315 @@
 #include <iostream>
-#include <iomanip>
-#include <cmath>
+#include <fstream>
+#include <sstream>
 #include <vector>
 #include <string>
+#include <cmath>
+#include <iomanip>
 
 using namespace std;
 
-struct Poly {
-    double a3, a2, a1, a0;
+typedef vector<vector<double> > vvd;
+typedef vector<double> vd;
 
-    double f(double x) const {
-        return ((a3 * x + a2) * x + a1) * x + a0;
-    }
-
-    double df(double x) const {
-        return (3.0 * a3 * x + 2.0 * a2) * x + a1;
-    }
-
-    double d2f(double x) const {
-        return 6.0 * a3 * x + 2.0 * a2;
-    }
-};
-
-struct SummaryRow {
+struct Result {
     string name;
     string init;
     double root;
     int steps;
-    double fval;
 };
 
+vd P, dP, d2P;
+
+vvd readFile(const char *fileName) {
+    freopen(fileName, "r", stdin);
+    vvd m;
+
+    string fileLine;
+    while (getline(cin, fileLine)) {
+        stringstream ss(fileLine);
+
+        vd line;
+        double num;
+        while (ss >> num)
+            line.push_back(num);
+
+        m.push_back(line);
+    }
+
+    return m;
+}
+
+vd derivative(const vd &c) {
+    const int n = c.size() - 1;
+    vd d;
+    for (int i = 0; i < n; i++)
+        d.push_back(c[i] * (n - i));
+    return d;
+}
+
+double horner(const vd &c, double x) {
+    double res = 0;
+    for (double ci: c)
+        res = res * x + ci;
+    return res;
+}
+
+double f(double x) {
+    return horner(P, x);
+}
+
+double df(double x) {
+    return horner(dP, x);
+}
+
+double d2f(double x) {
+    return horner(d2P, x);
+}
+
+void printPoly(const char *name, const vd &c) {
+    const int n = c.size() - 1;
+    cout << name << " =";
+    for (int i = 0; i <= n; i++) {
+        cout << (c[i] < 0 ? " - " : (i == 0 ? " " : " + "));
+        if (abs(c[i]) != 1 || i == n)
+            cout << defaultfloat << abs(c[i]);
+        if (n - i > 1) cout << "x^" << n - i;
+        else if (n - i == 1) cout << "x";
+    }
+    cout << '\n';
+}
+
+void printRow(int n, const vd &vals) {
+    cout << left << setw(3) << n << right;
+    for (double v: vals)
+        cout << " | " << setw(13) << fixed << setprecision(9) << v;
+    cout << '\n';
+}
+
+void printHeader(const string &cols) {
+    cout << "n   " << cols << '\n';
+    cout << string(4 + cols.size(), '-') << '\n';
+}
+
+bool checkInterval(double a, double b) {
+    cout << fixed << setprecision(6);
+    cout << "f(a)   = " << f(a) << ", f(b)   = " << f(b) << '\n';
+    cout << "f'(a)  = " << df(a) << ", f'(b)  = " << df(b) << '\n';
+    cout << "f''(a) = " << d2f(a) << ", f''(b) = " << d2f(b) << '\n';
+
+    if (f(a) * f(b) >= 0) {
+        cout << "f(a) * f(b) >= 0: root is not separated\n";
+        return false;
+    }
+    if (df(a) * df(b) <= 0 || d2f(a) * d2f(b) <= 0) {
+        cout << "f' or f'' changes sign on [a, b]\n";
+        return false;
+    }
+    cout << "f(a) * f(b) < 0, f' and f'' keep sign on [a, b]\n\n";
+    return true;
+}
+
+double bisection(double a, double b, double eps, int &steps) {
+    cout << "Task 1: Bisection Method\n";
+    printHeader("| an            | bn            | cn            | f(cn)         | bn - an");
+
+    double an = a, bn = b, cn = (an + bn) / 2;
+    int n = 0;
+    printRow(n, {an, bn, cn, f(cn), bn - an});
+    while (bn - an >= eps && f(cn) != 0) {
+        if (f(an) * f(cn) < 0)
+            bn = cn;
+        else
+            an = cn;
+        cn = (an + bn) / 2;
+        n++;
+        printRow(n, {an, bn, cn, f(cn), bn - an});
+    }
+
+    steps = n;
+    cout << "Result: " << fixed << setprecision(9) << cn << "\n\n";
+    return cn;
+}
+
+double chord(double a, double b, double eps, int &steps, bool &fixedB) {
+    cout << "Task 2: Chord Method\n";
+    fixedB = f(b) * d2f(b) > 0;
+    double xn = fixedB ? a : b;
+    cout << "f(" << (fixedB ? "b" : "a") << ") * f'' > 0: fixed end "
+         << (fixedB ? "b = " : "a = ") << (fixedB ? b : a)
+         << ", x0 = " << xn << '\n';
+    printHeader("| xn            | f(xn)         | |xn - xn-1|");
+
+    int n = 0;
+    printRow(n, {xn, f(xn)});
+    double diff;
+    do {
+        double fxn = f(xn);
+        double xNext;
+        if (fixedB)
+            xNext = xn - fxn / (f(b) - fxn) * (b - xn);
+        else
+            xNext = a - f(a) / (fxn - f(a)) * (xn - a);
+
+        diff = abs(xNext - xn);
+        xn = xNext;
+        n++;
+        printRow(n, {xn, f(xn), diff});
+    } while (diff >= eps);
+
+    steps = n;
+    cout << "Result: " << fixed << setprecision(9) << xn << "\n\n";
+    return xn;
+}
+
+double newton(double a, double b, double eps, int &steps, double &x0) {
+    cout << "Task 3: Newton Method\n";
+    x0 = f(a) * d2f(a) > 0 ? a : b;
+    cout << "f(x0) * f''(x0) > 0: x0 = " << x0 << '\n';
+    printHeader("| xn            | f(xn)         | f'(xn)        | |xn - xn-1|");
+
+    double xn = x0;
+    int n = 0;
+    printRow(n, {xn, f(xn), df(xn)});
+    double diff;
+    do {
+        double xNext = xn - f(xn) / df(xn);
+        diff = abs(xNext - xn);
+        xn = xNext;
+        n++;
+        printRow(n, {xn, f(xn), df(xn), diff});
+    } while (diff >= eps);
+
+    steps = n;
+    cout << "Result: " << fixed << setprecision(9) << xn << "\n\n";
+    return xn;
+}
+
+double combined(double a, double b, double eps, int &steps) {
+    cout << "Task 4: Combined Chord and Newton Method\n";
+    bool newtonA = f(a) * d2f(a) > 0;
+    cout << (newtonA ? "f(a) * f'' > 0: Newton from a, chord from b\n"
+                     : "f(b) * f'' > 0: chord from a, Newton from b\n");
+    printHeader("| xn_low        | xn_high       | high - low    | f(low)        | f(high)");
+
+    double lo = a, hi = b;
+    int n = 0;
+    printRow(n, {lo, hi, hi - lo, f(lo), f(hi)});
+    while (abs(hi - lo) >= eps) {
+        double flo = f(lo), fhi = f(hi);
+        double loNext, hiNext;
+        if (newtonA) {
+            loNext = lo - flo / df(lo);
+            hiNext = hi - fhi / (fhi - flo) * (hi - lo);
+        } else {
+            loNext = lo - flo / (fhi - flo) * (hi - lo);
+            hiNext = hi - fhi / df(hi);
+        }
+        lo = loNext;
+        hi = hiNext;
+        n++;
+        printRow(n, {lo, hi, hi - lo, f(lo), f(hi)});
+    }
+
+    steps = n;
+    double root = (lo + hi) / 2;
+    cout << "Result: (low + high) / 2 = " << fixed << setprecision(9) << root << "\n\n";
+    return root;
+}
+
+double iteration(double a, double b, double eps, int &steps, double &k) {
+    cout << "Task 5: Simple Iteration Method\n";
+    double dfa = df(a), dfb = df(b);
+    double Q = max(abs(dfa), abs(dfb));
+    k = 8;
+    double q = max(abs(1 - dfa / k), abs(1 - dfb / k));
+    double stop = eps * (1 - q) / q;
+
+    cout << fixed << setprecision(6);
+    cout << "Q = max|f'| = " << Q << ", k = " << k << '\n';
+    cout << "phi(x) = x - f(x) / k\n";
+    cout << "phi'(a) = " << 1 - dfa / k << ", phi'(b) = " << 1 - dfb / k << '\n';
+    cout << "phi(a) = " << a - f(a) / k << ", phi(b) = " << b - f(b) / k << '\n';
+    cout << "q = max|phi'| = " << q << '\n';
+    if (q >= 1) {
+        cout << "Convergence condition NOT satisfied.\n\n";
+        steps = 0;
+        return NAN;
+    }
+    cout << "Stop: |xn - xn-1| <= eps * (1 - q) / q = " << scientific << setprecision(6) << stop << '\n';
+    printHeader("| xn            | f(xn)         | |xn - xn-1|");
+
+    double xn = a;
+    int n = 0;
+    printRow(n, {xn, f(xn)});
+    double diff;
+    do {
+        double xNext = xn - f(xn) / k;
+        diff = abs(xNext - xn);
+        xn = xNext;
+        n++;
+        printRow(n, {xn, f(xn), diff});
+    } while (diff > stop);
+
+    steps = n;
+    cout << "Result: " << fixed << setprecision(9) << xn << "\n\n";
+    return xn;
+}
+
+string fmt(double v) {
+    stringstream ss;
+    ss << defaultfloat << v;
+    return ss.str();
+}
+
 int main() {
-    Poly p = {1.0, -0.2, 0.3, -1.2};
-    double a = 1.0, b = 2.0;
-    double eps = 1e-6;
+    auto data = readFile("11.in");
+    freopen("11.out", "w", stdout);
 
-    if (freopen("in.txt", "r", stdin) != nullptr) {
-        if (cin >> p.a3 >> p.a2 >> p.a1 >> p.a0) {
-            cin >> a >> b >> eps;
-        }
-    }
+    P = data[0];
+    double a = data[1][0], b = data[1][1];
+    double eps = data[2][0];
+    dP = derivative(P);
+    d2P = derivative(dP);
 
-    if (freopen("out.txt", "w", stdout) == nullptr) {
-        return 1;
-    }
+    printPoly("f(x)", P);
+    printPoly("f'(x)", dP);
+    printPoly("f''(x)", d2P);
+    cout << "[a, b] = [" << a << ", " << b << "], eps = " << eps << "\n\n";
 
-    vector<SummaryRow> summary;
+    if (!checkInterval(a, b))
+        return 0;
 
-    cout << "LAB 2: NONLINEAR EQUATIONS (VAR 11)\n";
-    cout << "f(x) = " << p.a3 << "*x^3 + (" << p.a2 << ")*x^2 + " << p.a1 << "*x + (" << p.a0 << ") = 0\n";
-    cout << "Interval: [" << a << ", " << b << "], eps = " << eps << "\n\n";
+    vector<Result> res;
+    int steps;
 
-    {
-        cout << "[1. BISECTION METHOD]\n";
-        cout << "n   | an         | bn         | cn         | f(cn)      | bn - an\n";
-        cout << "----+------------+------------+------------+------------+------------\n";
+    double x = bisection(a, b, eps, steps);
+    res.push_back({"Bisection", "a=" + fmt(a) + ", b=" + fmt(b), x, steps});
 
-        double an = a, bn = b;
-        int n = 0;
-        double cn = (an + bn) / 2.0;
+    bool fixedB;
+    x = chord(a, b, eps, steps, fixedB);
+    res.push_back({"Chord", fixedB ? "x0=" + fmt(a) + ", b=" + fmt(b) + " fixed"
+                                   : "x0=" + fmt(b) + ", a=" + fmt(a) + " fixed", x, steps});
 
-        while (true) {
-            n++;
-            cn = (an + bn) / 2.0;
-            double fcn = p.f(cn);
-            double diff = bn - an;
+    double x0;
+    x = newton(a, b, eps, steps, x0);
+    res.push_back({"Newton", "x0=" + fmt(x0), x, steps});
 
-            cout << left << setw(3) << n << " | "
-                 << fixed << setprecision(6)
-                 << setw(10) << an << " | "
-                 << setw(10) << bn << " | "
-                 << setw(10) << cn << " | "
-                 << setw(10) << fcn << " | "
-                 << setw(10) << diff << "\n";
+    x = combined(a, b, eps, steps);
+    res.push_back({"Combined", "low=" + fmt(a) + ", high=" + fmt(b), x, steps});
 
-            if (diff < eps || abs(fcn) < eps) {
-                break;
-            }
+    double k = 6;
+    x = iteration(a, b, eps, steps, k);
+    res.push_back({"Iteration", "x0=" + fmt(a) + ", k=" + fmt(k), x, steps});
 
-            if (p.f(an) * fcn < 0) {
-                bn = cn;
-            } else {
-                an = cn;
-            }
-        }
-        cout << "\n";
-        summary.push_back({"1. Bisection", "[1, 2]", cn, n, p.f(cn)});
-    }
-
-    {
-        cout << "[2. CHORD METHOD]\n";
-        cout << "Fixed point b = " << b << ", x0 = a = " << a << "\n";
-        cout << "n   | xn         | f(xn)      | |xn+1 - xn|\n";
-        cout << "----+------------+------------+------------\n";
-
-        double fb = p.f(b);
-        double xn = a;
-        int n = 0;
-
-        while (true) {
-            double fxn = p.f(xn);
-            double x_next = xn - (fxn / (fb - fxn)) * (b - xn);
-            double diff = abs(x_next - xn);
-
-            cout << left << setw(3) << n << " | "
-                 << fixed << setprecision(6)
-                 << setw(10) << xn << " | "
-                 << setw(10) << fxn << " | "
-                 << setw(10) << diff << "\n";
-
-            n++;
-            xn = x_next;
-
-            if (diff < eps || abs(p.f(xn)) < eps) {
-                cout << left << setw(3) << n << " | "
-                     << fixed << setprecision(6)
-                     << setw(10) << xn << " | "
-                     << setw(10) << p.f(xn) << " | "
-                     << setw(10) << 0.0 << "\n";
-                break;
-            }
-        }
-        cout << "\n";
-        summary.push_back({"2. Chords", "x0=1, b=2", xn, n, p.f(xn)});
-    }
-
-    {
-        cout << "[3. NEWTON METHOD]\n";
-        cout << "x0 = b = " << b << "\n";
-        cout << "n   | xn         | f(xn)      | f'(xn)     | |xn+1 - xn|\n";
-        cout << "----+------------+------------+------------+------------\n";
-
-        double xn = b;
-        int n = 0;
-
-        while (true) {
-            double fxn = p.f(xn);
-            double dfxn = p.df(xn);
-            double x_next = xn - fxn / dfxn;
-            double diff = abs(x_next - xn);
-
-            cout << left << setw(3) << n << " | "
-                 << fixed << setprecision(6)
-                 << setw(10) << xn << " | "
-                 << setw(10) << fxn << " | "
-                 << setw(10) << dfxn << " | "
-                 << setw(10) << diff << "\n";
-
-            n++;
-            xn = x_next;
-
-            if (diff < eps || abs(p.f(xn)) < eps) {
-                cout << left << setw(3) << n << " | "
-                     << fixed << setprecision(6)
-                     << setw(10) << xn << " | "
-                     << setw(10) << p.f(xn) << " | "
-                     << setw(10) << p.df(xn) << " | "
-                     << setw(10) << 0.0 << "\n";
-                break;
-            }
-        }
-        cout << "\n";
-        summary.push_back({"3. Newton", "x0=2", xn, n, p.f(xn)});
-    }
-
-    {
-        cout << "[4. COMBINED METHOD (CHORD & TANGENT)]\n";
-        cout << "a0 = " << a << ", b0 = " << b << "\n";
-        cout << "n   | an         | bn         | bn - an    | f(an)      | f(bn)\n";
-        cout << "----+------------+------------+------------+------------+------------\n";
-
-        double an = a, bn = b;
-        int n = 0;
-
-        while (true) {
-            double fan = p.f(an);
-            double fbn = p.f(bn);
-            double dfbn = p.df(bn);
-            double diff = bn - an;
-
-            cout << left << setw(3) << n << " | "
-                 << fixed << setprecision(6)
-                 << setw(10) << an << " | "
-                 << setw(10) << bn << " | "
-                 << setw(10) << diff << " | "
-                 << setw(10) << fan << " | "
-                 << setw(10) << fbn << "\n";
-
-            if (diff < eps) {
-                break;
-            }
-
-            double a_next = an - (fan / (fbn - fan)) * (bn - an);
-            double b_next = bn - fbn / dfbn;
-
-            n++;
-            an = a_next;
-            bn = b_next;
-        }
-        double root = (an + bn) / 2.0;
-        cout << "\n";
-        summary.push_back({"4. Combined", "a0=1, b0=2", root, n, p.f(root)});
-    }
-
-    {
-        cout << "[5. SIMPLE ITERATION METHOD]\n";
-        double k = 12.0;
-        double q = 1.0 - p.df(a) / k;
-        cout << "k = " << k << ", q = " << fixed << setprecision(4) << q << ", x0 = " << a << "\n";
-        cout << "n   | xn         | phi(xn)    | f(xn)      | |xn+1 - xn|\n";
-        cout << "----+------------+------------+------------+------------\n";
-
-        double xn = a;
-        int n = 0;
-
-        while (true) {
-            double fxn = p.f(xn);
-            double x_next = xn - fxn / k;
-            double diff = abs(x_next - xn);
-
-            cout << left << setw(3) << n << " | "
-                 << fixed << setprecision(6)
-                 << setw(10) << xn << " | "
-                 << setw(10) << x_next << " | "
-                 << setw(10) << fxn << " | "
-                 << setw(10) << diff << "\n";
-
-            n++;
-            xn = x_next;
-
-            if (diff < eps) {
-                cout << left << setw(3) << n << " | "
-                     << fixed << setprecision(6)
-                     << setw(10) << xn << " | "
-                     << setw(10) << xn - p.f(xn) / k << " | "
-                     << setw(10) << p.f(xn) << " | "
-                     << setw(10) << 0.0 << "\n";
-                break;
-            }
-        }
-        cout << "\n";
-        summary.push_back({"5. Iteration", "x0=1, k=12", xn, n, p.f(xn)});
-    }
-
-    cout << "========================================================================\n";
-    cout << "SUMMARY TABLE\n";
-    cout << "========================================================================\n";
-    cout << "Method       | Initial    | Root (xn)  | Steps | f(xn)\n";
-    cout << "-------------+------------+------------+-------+------------------------\n";
-    for (const auto &row : summary) {
-        cout << left << setw(12) << row.name << " | "
-             << setw(10) << row.init << " | "
-             << fixed << setprecision(6) << setw(10) << row.root << " | "
-             << setw(5) << row.steps << " | "
-             << scientific << setprecision(2) << row.fval << "\n";
-    }
-    cout << "========================================================================\n";
+    cout << "Summary\n";
+    cout << left << setw(10) << "Method" << " | " << setw(22) << "a, b, x0"
+         << " | " << setw(11) << "xn" << " | " << setw(3) << "n" << " | f(xn)\n";
+    cout << string(70, '-') << '\n';
+    for (const auto &r: res)
+        cout << left << setw(10) << r.name << " | " << setw(22) << r.init << " | "
+             << fixed << setprecision(9) << r.root << " | " << setw(3) << r.steps << " | "
+             << scientific << setprecision(3) << f(r.root) << '\n';
 
     return 0;
 }

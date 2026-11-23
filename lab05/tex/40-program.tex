@@ -1,0 +1,86 @@
+\chapter{Программная реализация}
+\label{ch:program}
+
+Программа написана на языке C++ (файл \texttt{main.cpp}). Данные читаются из файла \texttt{11.in}, протокол всех шагов выводится в файл \texttt{11.out}. Функция \texttt{main} (листинг~\ref{lst:main}) читает данные и по очереди решает обе задачи.
+
+\begin{listing}[H]
+    \cppfile[firstline=161,lastline=193,firstnumber=161,autogobble]{../main.cpp}
+    \caption{Функция main}
+    \label{lst:main}
+\end{listing}
+
+\section{Задача Коши}
+
+Правая часть уравнения~\eqref{eq:f} задается функцией \texttt{f(x, y)} (листинг~\ref{lst:f}). Начальные значения $x_0$, $y_0$ хранятся в глобальных переменных \texttt{X0}, \texttt{Y0}, порядок метода $k = 2$~--- в константе \texttt{K}.
+
+\begin{listing}[H]
+    \cppfile[firstline=19,lastline=25,firstnumber=19,autogobble]{../main.cpp}
+    \caption{Функция f(x, y)}
+    \label{lst:f}
+\end{listing}
+
+Один шаг усовершенствованного метода ломаных записан двумя функциями (листинг~\ref{lst:step}): \texttt{half} вычисляет $y_{i+1/2}$ по формуле~\eqref{eq:half}, \texttt{step}~--- $y_{i+1}$ по формуле~\eqref{eq:polyline}. Функция \texttt{advance} переводит сразу два решения в следующий узел $x_{i+1} = x_i + h$: решение с шагом $h$~--- одним шагом, решение с шагом $h / 2$~--- двумя.
+
+\begin{listing}[H]
+    \cppfile[firstline=55,lastline=66,firstnumber=55,autogobble]{../main.cpp}
+    \caption{Функции half, step и advance}
+    \label{lst:step}
+\end{listing}
+
+Функция \texttt{polyline} (листинг~\ref{lst:polyline}) выполняет метод на всем отрезке и выводит таблицу шагов. Массивы не используются: хранится только текущее значение $y_i$.
+
+\begin{listing}[H]
+    \cppfile[firstline=68,lastline=83,firstnumber=68,autogobble]{../main.cpp}
+    \caption{Функция polyline}
+    \label{lst:polyline}
+\end{listing}
+
+Функция \texttt{runge} (листинг~\ref{lst:runge}) ведет параллельно решения с шагом $h$ и $h / 2$ и в каждом общем узле вычисляет оценку~\eqref{eq:R} (строка~94).
+
+\begin{listing}[H]
+    \cppfile[firstline=85,lastline=100,firstnumber=85,autogobble]{../main.cpp}
+    \caption{Функция runge}
+    \label{lst:runge}
+\end{listing}
+
+\section{Краевая задача}
+
+Функции $p(x)$, $q(x)$, $f(x)$ уравнения~\eqref{eq:var11-bvp} заданы в листинге~\ref{lst:pqf}. Функция $f(x)$ перегружает $f(x, y)$ задачи Коши: обозначения совпадают с методическими указаниями.
+
+\begin{listing}[H]
+    \cppfile[firstline=27,lastline=37,firstnumber=27,autogobble]{../main.cpp}
+    \caption{Функции p, q, f(x)}
+    \label{lst:pqf}
+\end{listing}
+
+Краевое условие $c_0\,y + c_1\,y' = \text{value}$ хранится в структуре \texttt{Condition}, коэффициенты $a_i$, $b_i$, $d_i$~--- в структуре \texttt{Coef} (листинг~\ref{lst:struct}). Их вычисляет функция \texttt{coefs} по формулам~\eqref{eq:abd} (листинг~\ref{lst:coefs}).
+
+\begin{listing}[H]
+    \cppfile[firstline=11,lastline=17,firstnumber=11,autogobble]{../main.cpp}
+    \caption{Структуры Condition и Coef}
+    \label{lst:struct}
+\end{listing}
+
+\begin{listing}[H]
+    \cppfile[firstline=102,lastline=105,firstnumber=102,autogobble]{../main.cpp}
+    \caption{Функция coefs}
+    \label{lst:coefs}
+\end{listing}
+
+Метод прогонки реализован в функции \texttt{sweep} (листинг~\ref{lst:sweep}). Используются ровно три одномерных массива: \texttt{P}, \texttt{Q} и \texttt{y} (строка~113). Строки~115--116 соответствуют формулам~\eqref{eq:pq0}, строки~122--124~--- формулам~\eqref{eq:pqi}, строки~128--129~--- формуле~\eqref{eq:yn}, строка~131~--- формуле~\eqref{eq:pq}.
+
+\begin{listing}[H]
+    \cppfile[firstline=107,lastline=140,firstnumber=107,autogobble]{../main.cpp}
+    \caption{Функция sweep}
+    \label{lst:sweep}
+\end{listing}
+
+Функция \texttt{check} (листинг~\ref{lst:check}) подставляет найденные $y_i$ во все уравнения системы~\eqref{eq:system} и выводит невязки.
+
+\begin{listing}[H]
+    \cppfile[firstline=142,lastline=159,firstnumber=142,autogobble]{../main.cpp}
+    \caption{Функция check}
+    \label{lst:check}
+\end{listing}
+
+Вспомогательные функции \texttt{printRow}, \texttt{printHeader} и \texttt{printCondition} только форматируют вывод.
