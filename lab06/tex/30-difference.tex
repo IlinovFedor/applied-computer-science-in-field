@@ -30,25 +30,35 @@
 \end{equation}
 справедливое для всех внутренних узлов сетки $i = 1, 2, \ldots, n - 1$. Разностное уравнение~\eqref{eq:diff} аппроксимирует уравнение~\eqref{eq:bvp} с погрешностью $O(h^2)$.
 
-Умножив~\eqref{eq:diff} на $h^2$, приведя подобные и поделив на $1 + 0{,}5\,p(x_i)\,h$, получим
+Умножив~\eqref{eq:diff} на $h^2$ и приведя подобные, получим
 \begin{equation}
-    a_i y_{i-1} - b_i y_i + y_{i+1} = d_i, \qquad i = 1, 2, \ldots, n - 1,
-    \label{eq:three}
+    y_{i+1}\bigl(1 + 0{,}5\,p(x_i)\,h\bigr) + y_i\bigl(-2 + q(x_i)\,h^2\bigr) + y_{i-1}\bigl(1 - 0{,}5\,p(x_i)\,h\bigr) = h^2 f(x_i).
+    \label{eq:27}
 \end{equation}
-где
+Поделим~\eqref{eq:27} на $1 + 0{,}5\,p(x_i)\,h$ и обозначим
 \begin{equation}
     a_i = \frac{1 - 0{,}5\,p(x_i)\,h}{1 + 0{,}5\,p(x_i)\,h}, \qquad
     b_i = \frac{2 - q(x_i)\,h^2}{1 + 0{,}5\,p(x_i)\,h}, \qquad
-    d_i = \frac{h^2 f(x_i)}{1 + 0{,}5\,p(x_i)\,h}.
+    d_i = \frac{h^2 f(x_i)}{1 + 0{,}5\,p(x_i)\,h},
     \label{eq:abd}
 \end{equation}
+тогда уравнение~\eqref{eq:27} примет вид
+\begin{equation}
+    a_i y_{i-1} - b_i y_i + y_{i+1} = d_i, \qquad i = 1, 2, \ldots, n - 1.
+    \label{eq:three}
+\end{equation}
 
-Для замены производных в краевых условиях~\eqref{eq:bc-a}--\eqref{eq:bc-b} будем использовать односторонние конечные разности:
+Для замены производных в краевых условиях~\eqref{eq:bc-a}--\eqref{eq:bc-b} будем использовать следующие односторонние конечные разности:
 \begin{gather}
     y'(a) \approx \frac{y_1 - y_0}{h}~\text{--- разность вперед}, \label{eq:one-sided} \\
     y'(b) \approx \frac{y_n - y_{n-1}}{h}~\text{--- разность назад}, \label{eq:one-sided-b}
 \end{gather}
-которые аппроксимируют первую производную с погрешностью $O(h)$. Тогда уравнения~\eqref{eq:three} вместе с краевыми условиями образуют систему
+которые аппроксимируют первую производную с погрешностью $O(h)$. Тогда имеем
+\begin{gather}
+    \alpha_0 y_0 + \alpha_1\,\frac{y_1 - y_0}{h} = A, \label{eq:29} \\
+    \beta_0 y_n + \beta_1\,\frac{y_n - y_{n-1}}{h} = B. \label{eq:210}
+\end{gather}
+Уравнения~\eqref{eq:three}--\eqref{eq:210} образуют систему уравнений для нахождения значений функции $y_i$ в узлах сетки. Перепишем эту систему в виде
 \begin{equation}
     \begin{cases}
         \left(\alpha_0 - \dfrac{\alpha_1}{h}\right) y_0 + \dfrac{\alpha_1}{h}\,y_1 = A, \\[2ex]

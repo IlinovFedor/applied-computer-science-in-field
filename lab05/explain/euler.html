@@ -1,0 +1,329 @@
+<title>Метод Эйлера по шагам</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working sheet — controls on top, graph left, step readout right; stacks on phones. */
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --fg: #1b2230;
+  --muted: #5d6676;
+  --line: #d9dde4;
+  --field: #b9c0cc;
+  --family: #c9cfd9;
+  --exact: #1f8a5b;
+  --euler: #c4402f;
+  --curve: #3d6fd6;
+  --mid: #8a55c9;
+  --chip: #eceff3;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161d; --panel: #1a2029; --fg: #e6e9ef; --muted: #9aa3b2; --line: #2c3442;
+    --field: #4a5466; --family: #353e4d; --exact: #47c28a; --euler: #f0705e;
+    --curve: #7aa2ff; --mid: #bb8cf0; --chip: #242b36; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161d; --panel: #1a2029; --fg: #e6e9ef; --muted: #9aa3b2; --line: #2c3442;
+  --field: #4a5466; --family: #353e4d; --exact: #47c28a; --euler: #f0705e;
+  --curve: #7aa2ff; --mid: #bb8cf0; --chip: #242b36; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 16px; }
+h1 { font-size: 1.5rem; font-weight: 600; margin: 0; text-wrap: balance; }
+.lead { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.group-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.seg { display: inline-flex; background: var(--chip); border-radius: 8px; padding: 3px; gap: 2px; }
+.seg button, .btn {
+  font: inherit; font-size: 0.9rem; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer;
+  background: transparent; color: var(--fg);
+}
+.seg button[aria-pressed="true"] { background: var(--panel); box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 600; }
+.btn { background: var(--chip); }
+.btn.primary { background: var(--euler); color: #fff; font-weight: 600; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
+.check input { accent-color: var(--curve); }
+button:focus-visible { outline: 2px solid var(--curve); outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: default; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.sheet { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; min-width: 0; }
+svg { display: block; width: 100%; height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 6px 8px 2px; font-size: 0.85rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
+.readout { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.readout h2 { font-size: 1rem; margin: 0; }
+.row { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 0.9rem; }
+.row dt { color: var(--muted); }
+.row dd { margin: 0; text-align: right; }
+.formula { font-family: var(--font-mono); font-size: 0.85rem; background: var(--chip); border-radius: 6px; padding: 8px 10px; overflow-x: auto; white-space: pre; }
+.note { font-size: 0.88rem; color: var(--muted); margin: 0; }
+.err { color: var(--euler); font-weight: 600; }
+.explain { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; }
+.explain ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; max-width: 80ch; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Метод Эйлера по шагам</h1>
+    <p class="lead">Твой вариант: <span class="mono">y′ = y − x</span>, <span class="mono">y(4,5) = 1</span>. Зелёная кривая — точное решение, которое мы ищем. Красная ломаная — его приближение методом. Нажимай «Шаг».</p>
+  </header>
+
+  <div class="controls">
+    <div class="group">
+      <span class="group-label">Метод</span>
+      <div class="seg" id="method">
+        <button type="button" id="m-euler" data-m="euler" aria-pressed="true">Эйлера</button>
+        <button type="button" id="m-poly" data-m="poly" aria-pressed="false">Усов. ломаных</button>
+      </div>
+    </div>
+    <div class="group">
+      <span class="group-label">Шаг h</span>
+      <div class="seg" id="hsel">
+        <button type="button" id="h-05" data-h="0.5" aria-pressed="true">0,5</button>
+        <button type="button" id="h-025" data-h="0.25" aria-pressed="false">0,25</button>
+        <button type="button" id="h-01" data-h="0.1" aria-pressed="false">0,1</button>
+        <button type="button" id="h-005" data-h="0.05" aria-pressed="false">0,05</button>
+      </div>
+    </div>
+    <div class="group">
+      <button type="button" class="btn" id="reset">Сначала</button>
+      <button type="button" class="btn primary" id="next">Шаг →</button>
+      <button type="button" class="btn" id="all">Все шаги</button>
+    </div>
+    <div class="group">
+      <span class="group-label">Показать</span>
+      <label class="check"><input type="checkbox" id="show-field"> поле направлений</label>
+      <label class="check"><input type="checkbox" id="show-family"> другие решения</label>
+      <label class="check"><input type="checkbox" id="show-curve"> решение через точку</label>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="sheet">
+      <svg id="plot" viewBox="0 0 720 480" role="img" aria-label="Поле направлений уравнения y' = y − x и ломаная Эйлера"></svg>
+      <div class="legend">
+        <span><i class="sw" style="border-color: var(--exact)"></i>точное решение (то, что ищем)</span>
+        <span><i class="sw" style="border-color: var(--euler)"></i>ломаная метода (приближение)</span>
+        <span id="lg-field" hidden><i class="sw" style="border-color: var(--field)"></i>поле направлений: наклон y − x</span>
+        <span id="lg-family" hidden><i class="sw" style="border-color: var(--family)"></i>решения с другим стартом</span>
+        <span id="lg-curve" hidden><i class="sw" style="border-color: var(--curve); border-top-style: dashed"></i>решение через текущую точку</span>
+      </div>
+    </div>
+
+    <aside class="readout" id="readout" aria-live="polite"></aside>
+  </div>
+
+  <section class="explain">
+    <strong>Что тут видно</strong>
+    <ol>
+      <li>Зелёная кривая — точное решение y(x): функция, у которой производная в каждой точке равна y − x и которая проходит через (4,5; 1).</li>
+      <li>Эйлер стоит в точке (xᵢ, yᵢ), считает наклон f = yᵢ − xᵢ и идёт по прямой с этим наклоном на шаг h. Кривая изгибается, а прямая нет, поэтому новая точка уже немного мимо зелёной.</li>
+      <li>Галочка «решение через точку» показывает, куда ломаная на самом деле свернула: на соседнее решение. Следующий шаг идёт уже вдоль него, так ошибки накапливаются. «Другие решения» и «поле направлений» — фон для любопытных.</li>
+      <li>Уменьши h: ломаная прижимается к зелёной кривой, ошибка в x = 5,5 падает примерно вдвое при уменьшении шага вдвое. Это и есть погрешность порядка h.</li>
+      <li>Переключи на «Усов. ломаных»: наклон берётся в середине шага (фиолетовая точка), ломаная идёт заметно ближе к кривой — погрешность порядка h².</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+(function () {
+  const X0 = 4.5, Y0 = 1, L = 1;
+  const f = (x, y) => y - x;
+  const C0 = (Y0 - X0 - 1) * Math.exp(-X0);
+  const exact = x => x + 1 + C0 * Math.exp(x);
+  const curveC = (x, y) => (y - x - 1) * Math.exp(-x);
+  const curveAt = (C, x) => x + 1 + C * Math.exp(x);
+
+  const W = 720, H = 480, ml = 52, mr = 16, mt = 14, mb = 36;
+  const xmin = 4.45, xmax = 5.58, ymin = -6.6, ymax = 1.8;
+  const sx = x => ml + (x - xmin) / (xmax - xmin) * (W - ml - mr);
+  const sy = y => mt + (ymax - y) / (ymax - ymin) * (H - mt - mb);
+  const kx = (W - ml - mr) / (xmax - xmin), ky = (H - mt - mb) / (ymax - ymin);
+
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("plot");
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    (parent || svg).appendChild(e);
+    return e;
+  };
+  const num = (v, d = 4) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(d).replace(".", ",");
+
+  let method = "euler", h = 0.5, shown = 0;
+  const show = { field: false, family: false, curve: false };
+
+  function steps() {
+    const n = Math.round(L / h);
+    const pts = [{ x: X0, y: Y0 }];
+    for (let i = 0; i < n; i++) {
+      const { x, y } = pts[i];
+      const fi = f(x, y);
+      let mid = null, slope = fi;
+      if (method === "poly") {
+        mid = { x: x + h / 2, y: y + h / 2 * fi };
+        slope = f(mid.x, mid.y);
+      }
+      pts[i].fi = fi; pts[i].mid = mid; pts[i].slope = slope;
+      pts.push({ x: X0 + (i + 1) * h, y: y + h * slope });
+    }
+    return pts;
+  }
+
+  function path(fn, a, b, k = 120) {
+    let d = "";
+    for (let i = 0; i <= k; i++) {
+      const x = a + (b - a) * i / k;
+      d += (i ? "L" : "M") + sx(x).toFixed(1) + " " + sy(fn(x)).toFixed(1);
+    }
+    return d;
+  }
+
+  function drawStatic(g) {
+    el("rect", { x: ml, y: mt, width: W - ml - mr, height: H - mt - mb, fill: "var(--panel)" }, g);
+    for (let x = 4.5; x <= 5.501; x += 0.1) {
+      el("line", { x1: sx(x), x2: sx(x), y1: mt, y2: H - mb, stroke: "var(--line)", "stroke-width": 1 }, g);
+      const t = el("text", { x: sx(x), y: H - mb + 18, "text-anchor": "middle", "font-size": 11, fill: "var(--muted)", "font-family": "var(--font-mono)" }, g);
+      t.textContent = x.toFixed(1).replace(".", ",");
+    }
+    for (let y = -6; y <= 1; y += 1) {
+      el("line", { x1: ml, x2: W - mr, y1: sy(y), y2: sy(y), stroke: "var(--line)", "stroke-width": 1 }, g);
+      const t = el("text", { x: ml - 8, y: sy(y) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted)", "font-family": "var(--font-mono)" }, g);
+      t.textContent = (y < 0 ? "−" : "") + Math.abs(y);
+    }
+    const xl = el("text", { x: W - mr, y: H - 6, "text-anchor": "end", "font-size": 12, fill: "var(--muted)" }, g); xl.textContent = "x";
+    const yl = el("text", { x: 14, y: mt + 10, "font-size": 12, fill: "var(--muted)" }, g); yl.textContent = "y";
+
+    const field = el("g", { stroke: "var(--field)", "stroke-width": 1.2, "stroke-linecap": "round", display: show.field ? "inline" : "none" }, g);
+    for (let x = 4.5; x <= 5.56; x += 0.0625) {
+      for (let y = -6.25; y <= 1.6; y += 0.45) {
+        const dx = kx, dy = f(x, y) * ky, len = Math.hypot(dx, dy), s = 8 / len;
+        el("line", { x1: sx(x) - dx * s, y1: sy(y) + dy * s, x2: sx(x) + dx * s, y2: sy(y) - dy * s }, field);
+      }
+    }
+    for (let y0 = -5; y0 <= 1.6; y0 += 0.5) {
+      if (!show.family) break;
+      if (Math.abs(y0 - Y0) < 1e-9) continue;
+      el("path", { d: path(x => curveAt(curveC(4.5, y0), x), 4.45, 5.58), fill: "none", stroke: "var(--family)", "stroke-width": 1.2 }, g);
+    }
+    el("path", { d: path(exact, 4.45, 5.58), fill: "none", stroke: "var(--exact)", "stroke-width": 2.5 }, g);
+  }
+
+  function draw() {
+    svg.textContent = "";
+    el("clipPath", { id: "clip" }).appendChild(Object.assign(document.createElementNS(NS, "rect"), {}));
+    const clipRect = svg.querySelector("#clip rect");
+    clipRect.setAttribute("x", ml); clipRect.setAttribute("y", mt);
+    clipRect.setAttribute("width", W - ml - mr); clipRect.setAttribute("height", H - mt - mb);
+    const g = el("g", { "clip-path": "url(#clip)" });
+    drawStatic(g);
+
+    const pts = steps();
+    const n = pts.length - 1;
+
+    if (shown > 0) {
+      const i = shown - 1, A = pts[i], B = pts[i + 1];
+      const Ci = curveC(A.x, A.y), Cn = curveC(B.x, B.y);
+      if (show.curve) {
+        el("path", { d: path(x => curveAt(Ci, x), A.x - 0.15, A.x + h + 0.15), fill: "none", stroke: "var(--curve)", "stroke-width": 1.6, "stroke-dasharray": "5 4" }, g);
+        el("path", { d: path(x => curveAt(Cn, x), B.x - h * 0.5, Math.min(5.58, B.x + 0.4)), fill: "none", stroke: "var(--curve)", "stroke-width": 1.6, "stroke-dasharray": "5 4", opacity: 0.6 }, g);
+      }
+      if (A.mid) {
+        el("line", { x1: sx(A.x), y1: sy(A.y), x2: sx(A.mid.x), y2: sy(A.mid.y), stroke: "var(--mid)", "stroke-width": 1.5, "stroke-dasharray": "3 3" }, g);
+        el("circle", { cx: sx(A.mid.x), cy: sy(A.mid.y), r: 4.5, fill: "var(--mid)" }, g);
+      }
+      el("line", { x1: sx(B.x), y1: sy(B.y), x2: sx(B.x), y2: sy(exact(B.x)), stroke: "var(--euler)", "stroke-width": 1, "stroke-dasharray": "2 3" }, g);
+    }
+
+    let d = "M" + sx(pts[0].x) + " " + sy(pts[0].y);
+    for (let i = 1; i <= shown; i++) d += "L" + sx(pts[i].x) + " " + sy(pts[i].y);
+    el("path", { d, fill: "none", stroke: "var(--euler)", "stroke-width": 2.5, "stroke-linejoin": "round" }, g);
+    for (let i = 0; i <= shown; i++) {
+      el("circle", { cx: sx(pts[i].x), cy: sy(pts[i].y), r: i === shown && shown > 0 ? 5.5 : 4, fill: "var(--euler)", stroke: "var(--panel)", "stroke-width": 1.5 }, g);
+    }
+    if (shown < n) {
+      const P = pts[shown];
+      const len = 0.06;
+      el("line", { x1: sx(P.x), y1: sy(P.y), x2: sx(P.x + len), y2: sy(P.y + len * P.fi), stroke: "var(--euler)", "stroke-width": 1.5, opacity: 0.5 }, g);
+    }
+
+    renderReadout(pts, n);
+    document.getElementById("next").disabled = shown >= n;
+    document.getElementById("all").disabled = shown >= n;
+  }
+
+  function renderReadout(pts, n) {
+    const r = document.getElementById("readout");
+    const name = method === "euler" ? "Эйлера" : "усовершенствованный ломаных";
+    let html = "";
+    if (shown === 0) {
+      const P = pts[0];
+      html += `<h2>Старт</h2>
+        <p class="note">Метод ${name}, h = ${num(h, 2)}, шагов до x = 5,5: ${n}.</p>
+        <dl class="row mono"><dt>x₀</dt><dd>${num(P.x, 2)}</dd><dt>y₀</dt><dd>${num(P.y, 4)}</dd>
+        <dt>f(x₀, y₀)</dt><dd>${num(P.fi, 4)}</dd></dl>
+        <p class="note">Наклон касательной в стартовой точке: y₀ − x₀ = 1 − 4,5 = −3,5. Нажми «Шаг».</p>`;
+    } else {
+      const i = shown - 1, A = pts[i], B = pts[i + 1], e = exact(B.x);
+      html += `<h2>Шаг ${shown} из ${n}</h2>`;
+      if (method === "euler") {
+        html += `<div class="formula">f(x${sub(i)}, y${sub(i)}) = ${num(A.y)} − ${num(A.x, 2)} = ${num(A.fi)}
+y${sub(i + 1)} = y${sub(i)} + h·f
+   = ${num(A.y)} + ${num(h, 2)}·(${num(A.fi)})
+   = ${num(B.y)}</div>
+        <p class="note">Наклон считается в точке ${i}, дальше шаг h по прямой с этим наклоном. Красный пунктир у новой точки — насколько она промахнулась мимо зелёной кривой.</p>`;
+      } else {
+        html += `<div class="formula">f(x${sub(i)}, y${sub(i)}) = ${num(A.fi)}
+y${sub(i)}+½ = ${num(A.y)} + ${num(h / 2, 3)}·(${num(A.fi)}) = ${num(A.mid.y)}
+f(середина) = ${num(A.mid.y)} − ${num(A.mid.x, 3)} = ${num(A.slope)}
+y${sub(i + 1)} = ${num(A.y)} + ${num(h, 2)}·(${num(A.slope)}) = ${num(B.y)}</div>
+        <p class="note">Фиолетовая точка — полшага по касательной. Наклон берётся там, а шаг делается из исходной точки.</p>`;
+      }
+      html += `<dl class="row mono"><dt>x${sub(i + 1)}</dt><dd>${num(B.x, 2)}</dd>
+        <dt>y метода</dt><dd>${num(B.y)}</dd>
+        <dt>y на зелёной</dt><dd>${num(e)}</dd>
+        <dt>ошибка</dt><dd class="err">${num(Math.abs(e - B.y))}</dd></dl>`;
+    }
+    const last = pts[n], el5 = exact(last.x);
+    html += `<p class="note">В x = 5,5 при h = ${num(h, 2)}: метод даёт <span class="mono">${num(last.y)}</span>, зелёная кривая <span class="mono">${num(el5)}</span>, ошибка <span class="mono err">${num(Math.abs(el5 - last.y))}</span>.</p>`;
+    r.innerHTML = html;
+  }
+
+  const subs = "₀₁₂₃₄₅₆₇₈₉";
+  const sub = i => String(i).split("").map(c => subs[+c]).join("");
+
+  function press(groupId, btn) {
+    document.querySelectorAll("#" + groupId + " button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+  }
+  document.querySelectorAll("#method button").forEach(b => b.addEventListener("click", () => { method = b.dataset.m; press("method", b); shown = 0; draw(); }));
+  document.querySelectorAll("#hsel button").forEach(b => b.addEventListener("click", () => { h = +b.dataset.h; press("hsel", b); shown = 0; draw(); }));
+  document.getElementById("next").addEventListener("click", () => { shown++; draw(); });
+  document.getElementById("all").addEventListener("click", () => { shown = Math.round(L / h); draw(); });
+  document.getElementById("reset").addEventListener("click", () => { shown = 0; draw(); });
+  ["field", "family", "curve"].forEach(k => {
+    const box = document.getElementById("show-" + k);
+    box.checked = false;
+    box.addEventListener("change", () => {
+      show[k] = box.checked;
+      document.getElementById("lg-" + k).hidden = !show[k];
+      draw();
+    });
+  });
+
+  shown = 1;
+  draw();
+})();
+</script>

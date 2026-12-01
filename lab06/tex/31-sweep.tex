@@ -13,8 +13,9 @@
 Прямой ход метода прогонки заключается в нахождении прогоночных коэффициентов. Для нахождения начальных прогоночных коэффициентов $P_0$, $Q_0$ возьмем первое уравнение системы~\eqref{eq:system} (первое краевое условие) и разрешим его относительно $y_0$:
 \begin{equation}
     y_0 = -\frac{\alpha_1}{\alpha_0 h - \alpha_1}\,y_1 + \frac{Ah}{\alpha_0 h - \alpha_1}.
+    \label{eq:y0}
 \end{equation}
-Сравнив это соотношение с~\eqref{eq:pq} при $i = 0$, получим
+Сравним полученное соотношение~\eqref{eq:y0} с~\eqref{eq:pq} при $i = 0$ и получим, что
 \begin{equation}
     P_0 = -\frac{\alpha_1}{\alpha_0 h - \alpha_1}, \qquad Q_0 = \frac{Ah}{\alpha_0 h - \alpha_1}.
     \label{eq:pq0}

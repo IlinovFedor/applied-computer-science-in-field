@@ -1,0 +1,52 @@
+\chapter{Программная реализация}
+\label{ch:program}
+
+Программа написана на языке C++ (файл \texttt{main.cpp}). Данные читаются из файла \texttt{11.in}, протокол всех шагов выводится в файл \texttt{11.out}.
+
+Функции $p(x)$, $q(x)$, $f(x)$ уравнения~\eqref{eq:var11-bvp} заданы в листинге~\ref{lst:pqf}.
+
+\begin{listing}[H]
+    \cppfile[firstline=19,lastline=29,firstnumber=19,autogobble]{../main.cpp}
+    \caption{Функции p, q, f}
+    \label{lst:pqf}
+\end{listing}
+
+Краевое условие $c_0\,y + c_1\,y' = \text{value}$ хранится в структуре \texttt{Condition}, коэффициенты $a_i$, $b_i$, $d_i$~--- в структуре \texttt{Coef} (листинг~\ref{lst:struct}). Их вычисляет функция \texttt{coefs} по формулам~\eqref{eq:abd} (листинг~\ref{lst:coefs}).
+
+\begin{listing}[H]
+    \cppfile[firstline=11,lastline=17,firstnumber=11,autogobble]{../main.cpp}
+    \caption{Структуры Condition и Coef}
+    \label{lst:struct}
+\end{listing}
+
+\begin{listing}[H]
+    \cppfile[firstline=47,lastline=50,firstnumber=47,autogobble]{../main.cpp}
+    \caption{Функция coefs}
+    \label{lst:coefs}
+\end{listing}
+
+Метод прогонки реализован в функции \texttt{sweep} (листинг~\ref{lst:sweep}). Используются три одномерных массива: \texttt{P}, \texttt{Q} и \texttt{y} (строка~58). Строки~60--61 соответствуют формулам~\eqref{eq:pq0}, строки~67--69~--- формулам~\eqref{eq:pqi}, строки~73--74~--- формуле~\eqref{eq:yn}, строка~76~--- формуле~\eqref{eq:pq}.
+
+\begin{listing}[H]
+    \cppfile[firstline=52,lastline=85,firstnumber=52,autogobble]{../main.cpp}
+    \caption{Функция sweep}
+    \label{lst:sweep}
+\end{listing}
+
+Функция \texttt{check} (листинг~\ref{lst:check}) подставляет найденные $y_i$ во все уравнения системы~\eqref{eq:system} и выводит невязки.
+
+\begin{listing}[H]
+    \cppfile[firstline=87,lastline=104,firstnumber=87,autogobble]{../main.cpp}
+    \caption{Функция check}
+    \label{lst:check}
+\end{listing}
+
+Функция \texttt{main} (листинг~\ref{lst:main}) читает данные, вызывает метод прогонки и проверку.
+
+\begin{listing}[H]
+    \cppfile[firstline=106,lastline=126,firstnumber=106,autogobble]{../main.cpp}
+    \caption{Функция main}
+    \label{lst:main}
+\end{listing}
+
+Вспомогательные функции \texttt{printRow}, \texttt{printHeader} и \texttt{printCondition} только форматируют вывод.

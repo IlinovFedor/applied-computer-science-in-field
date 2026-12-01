@@ -3,14 +3,14 @@
 
 \section{Описание метода}
 
-Метод является модификацией метода Эйлера, в котором приближенное решение определяется по формулам
+Приближенное решение на каждом шаге метода Эйлера определяется по формулам:
 \begin{equation}
     x_{i+1} = x_i + h, \qquad y_{i+1} = y_i + h f(x_i, y_i).
     \label{eq:euler}
 \end{equation}
-Недостаток метода Эйлера заключается в малой точности и систематическом накоплении ошибок.
+Недостаток метода Эйлера заключается в малой точности и систематическом накоплении ошибок. Более точными являются модификации метода Эйлера: усовершенствованный метод ломаных, усовершенствованный метод Эйлера-Коши, усовершенствованный метод Эйлера с уточнением.
 
-В усовершенствованном методе ломаных сначала вычисляют промежуточные значения
+\textit{Усовершенствованный метод ломаных.} Сначала вычисляют промежуточные значения
 \begin{equation}
     x_{i+1/2} = x_i + \frac{h}{2}, \qquad y_{i+1/2} = y_i + \frac{h}{2} f(x_i, y_i),
     \label{eq:half}
@@ -32,41 +32,43 @@
 
 Усовершенствованный метод ломаных имеет суммарную погрешность порядка $h^2$.
 
+На рис.~\ref{fig:polyline} построен первый шаг для задачи~\eqref{eq:var11}. Для наглядности шаг увеличен до $h = 0{,}5$: $A = (4{,}5;\ 1)$, $C = (4{,}75;\ 0{,}125)$, $B = (5;\ -1{,}3125)$.
+
 \begin{figure}[H]
     \centering
     \begin{tikzpicture}
         \begin{axis}[
-            width=12cm, height=8cm,
+            width=13cm, height=10cm,
             axis x line=bottom, axis y line=left,
-            xmin=-0.3, xmax=1.6, ymin=0.6, ymax=3.1,
+            xmin=4.15, xmax=5.5, ymin=-2.1, ymax=1.5,
             xlabel={$x$}, ylabel={$y$},
-            xtick={0,0.5,1}, xticklabels={$x_i$, $x_{i+1/2}$, $x_{i+1}$},
-            ytick={1,1.5,2.5}, yticklabels={$y_i$, $y_{i+1/2}$, $y_{i+1}$},
+            xtick={4.5,4.75,5}, xticklabels={$x_i$, $x_{i+1/2}$, $x_{i+1}$},
+            ytick={1,0.125,-1.3125}, yticklabels={$y_i$, $y_{i+1/2}$, $y_{i+1}$},
             every axis x label/.style={at={(ticklabel* cs:1.0)}, anchor=west},
             every axis y label/.style={at={(ticklabel* cs:1.0)}, anchor=south},
         ]
-            \addplot[blue, thick, domain=-0.2:1.1, samples=100] {exp(x)};
-            \addplot[blue, dashed, domain=-0.05:1.15, samples=100] {1.5*exp(x-0.5)};
-            \addplot[black] coordinates {(0,1) (0.5,1.5)};
-            \addplot[black] coordinates {(0.5,1.5) (1,2.25)};
-            \addplot[black, thick] coordinates {(0,1) (1,2.5)};
-            \addplot[black, dashed] coordinates {(0,1) (1,1)};
-            \addplot[black, dashed] coordinates {(0.5,0.6) (0.5,1.5)};
-            \addplot[black, dashed] coordinates {(1,0.6) (1,2.5)};
-            \addplot[black, dotted] coordinates {(-0.3,1.5) (0.5,1.5)};
-            \addplot[black, dotted] coordinates {(-0.3,2.5) (1,2.5)};
-            \addplot[only marks, mark=*, mark size=1.5pt] coordinates {(0,1) (0.5,1.5) (1,2.25) (1,2.5) (0.5,1) (1,1)};
-            \node[anchor=south east] at (axis cs:0,1) {$A$};
-            \node[anchor=south east] at (axis cs:0.5,1.5) {$C$};
-            \node[anchor=west] at (axis cs:1,2.25) {$D$};
-            \node[anchor=west] at (axis cs:1,2.5) {$B$};
-            \node[anchor=north west] at (axis cs:0.5,1) {$F$};
-            \node[anchor=north west] at (axis cs:1,1) {$E$};
-            \node[blue, anchor=west, font=\footnotesize] at (axis cs:1.08,2.94) {$y = \varphi(x, C_i)$};
-            \node[blue, anchor=west, font=\footnotesize] at (axis cs:1.1,2.6) {$y = \varphi(x, C_{i+1/2})$};
+            \addplot[blue, thick, domain=4.42:5.08, samples=100] {x + 1 - 4.5*exp(x - 4.5)};
+            \addplot[blue, dashed, domain=4.6:5.1, samples=100] {x + 1 - 0.0486658*exp(x)};
+            \addplot[black] coordinates {(4.5,1) (4.75,0.125)};
+            \addplot[black] coordinates {(4.75,0.125) (5,-1.03125)};
+            \addplot[black, thick] coordinates {(4.5,1) (5,-1.3125)};
+            \addplot[black, dashed] coordinates {(4.5,1) (5,1)};
+            \addplot[black, dashed] coordinates {(4.75,1) (4.75,0.125)};
+            \addplot[black, dashed] coordinates {(5,1) (5,-1.3125)};
+            \addplot[black, dotted] coordinates {(4.15,0.125) (4.75,0.125)};
+            \addplot[black, dotted] coordinates {(4.15,-1.3125) (5,-1.3125)};
+            \addplot[only marks, mark=*, mark size=1.5pt] coordinates {(4.5,1) (4.75,0.125) (5,-1.03125) (5,-1.3125) (4.75,1) (5,1)};
+            \node[anchor=north east] at (axis cs:4.5,1) {$A$};
+            \node[anchor=north east] at (axis cs:4.75,0.125) {$C$};
+            \node[anchor=west] at (axis cs:5,-1.03125) {$D$};
+            \node[anchor=west] at (axis cs:5,-1.3125) {$B$};
+            \node[anchor=south] at (axis cs:4.75,1) {$F$};
+            \node[anchor=south] at (axis cs:5,1) {$E$};
+            \node[blue, anchor=east, font=\footnotesize] at (axis cs:4.42,1.27) {$y = \varphi(x, C_i)$};
+            \node[blue, anchor=west, font=\footnotesize] at (axis cs:5.1,-1.85) {$y = \varphi(x, C_{i+1/2})$};
         \end{axis}
     \end{tikzpicture}
-    \caption{Усовершенствованный метод ломаных}
+    \caption{Усовершенствованный метод ломаных, первый шаг для задачи~\eqref{eq:var11}, $h = 0{,}5$}
     \label{fig:polyline}
 \end{figure}
 
