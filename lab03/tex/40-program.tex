@@ -1,0 +1,54 @@
+\chapter{Программная реализация}
+\label{ch:program}
+
+Программа написана на языке C++ (файл \texttt{main.cpp}). Данные читаются из файла \texttt{11.in}, протокол всех шагов выводится в файл \texttt{11.out}. Все массивы нумеруются с единицы, как в формулах отчета; нулевой элемент не используется.
+
+Коэффициенты сплайна хранятся в структуре \texttt{Spline} (листинг~\ref{lst:struct}).
+
+\begin{listing}[H]
+    \cppfile[firstline=11,lastline=15,firstnumber=11,autogobble]{../main.cpp}
+    \caption{Структура Spline}
+    \label{lst:struct}
+\end{listing}
+
+Метод прогонки для системы~\eqref{eq:tridiag} реализован в функции \texttt{sweep} (листинг~\ref{lst:sweep}). Строки~37--38 соответствуют формулам~\eqref{eq:pq1}, строки~41--46~--- формулам~\eqref{eq:pqi} (до $i = n$ включительно), строка~48~--- формуле~\eqref{eq:xn}, строки~49--50~--- формуле~\eqref{eq:pq}.
+
+\begin{listing}[H]
+    \cppfile[firstline=29,lastline=59,firstnumber=29,autogobble]{../main.cpp}
+    \caption{Функция sweep}
+    \label{lst:sweep}
+\end{listing}
+
+Функция \texttt{build} (листинг~\ref{lst:build}) вычисляет шаги $h_i$, заполняет коэффициенты системы~\eqref{eq:c-system} (строки~68--76; уравнения~\eqref{eq:c-eq} записываются для $i = 2, \ldots, n - 1$), решает ее прогонкой и вычисляет $a_i$, $b_i$, $d_i$ по формулам~\eqref{eq:a}, \eqref{eq:d}--\eqref{eq:bn} (строки~85--89). Для последнего отрезка используются те же формулы~\eqref{eq:d}, \eqref{eq:b}: так как $c_n = 0$, они совпадают с~\eqref{eq:dn}, \eqref{eq:bn}.
+
+\begin{listing}[H]
+    \cppfile[firstline=61,lastline=98,firstnumber=61,autogobble]{../main.cpp}
+    \caption{Функция build}
+    \label{lst:build}
+\end{listing}
+
+Функция \texttt{S} вычисляет $S_i(x)$, $S_i'(x)$, $S_i''(x)$ по формулам~\eqref{eq:spline}--\eqref{eq:d2}, функция \texttt{S24}~--- значение сплайна по формуле~\eqref{eq:spline-m}, функция \texttt{segment} находит номер отрезка, содержащего $X$ (листинг~\ref{lst:eval}).
+
+\begin{listing}[H]
+    \cppfile[firstline=100,lastline=122,firstnumber=100,autogobble]{../main.cpp}
+    \caption{Функции S, S24 и segment}
+    \label{lst:eval}
+\end{listing}
+
+Функция \texttt{check} (листинг~\ref{lst:check}) проверяет условия~\eqref{eq:interp}--\eqref{eq:natural}: в каждом узле выводит отклонение сплайна от табличного значения и скачки первой и второй производных, а также $S''(x_1)$ и $S''(x_n)$.
+
+\begin{listing}[H]
+    \cppfile[firstline=124,lastline=138,firstnumber=124,autogobble]{../main.cpp}
+    \caption{Функция check}
+    \label{lst:check}
+\end{listing}
+
+Функция \texttt{main} (листинг~\ref{lst:main}) читает таблицу и $X$, строит сплайн, выполняет проверку и вычисляет $S(X)$ двумя способами.
+
+\begin{listing}[H]
+    \cppfile[firstline=140,lastline=173,firstnumber=140,autogobble]{../main.cpp}
+    \caption{Функция main}
+    \label{lst:main}
+\end{listing}
+
+Вспомогательные функции \texttt{printRow} и \texttt{printHeader} только форматируют вывод.

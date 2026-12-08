@@ -1,0 +1,165 @@
+\chapter{Интерполяция кубическими сплайнами}
+\label{ch:spline}
+
+\section{Описание метода}
+
+Кубический сплайн на каждом отрезке $[x_i, x_{i+1}]$ является многочленом третьей степени, который удобно записать в следующем виде:
+\begin{equation}
+    S_i(x) = a_i + b_i (x - x_i) + c_i (x - x_i)^2 + d_i (x - x_i)^3,
+    \label{eq:spline}
+\end{equation}
+где $x \in [x_i, x_{i+1}]$, $i = \overline{1, n - 1}$.
+
+Количество неизвестных коэффициентов сплайна $4(n - 1)$. Коэффициенты многочлена на каждом отрезке определяются из условий в узлах $x_i$. Очевидно, на концах отрезка $[x_i, x_{i+1}]$ многочлен должен принимать табличные значения функции:
+\begin{equation}
+    S_i(x_i) = y_i, \qquad S_i(x_{i+1}) = y_{i+1}.
+    \label{eq:interp}
+\end{equation}
+Уравнений~\eqref{eq:interp} имеется в количестве $2(n - 1)$, т.\,е. вдвое меньше числа неизвестных коэффициентов, поэтому для определенности задачи нужны дополнительные условия. Для их получения вычислим первую и вторую производные многочлена~\eqref{eq:spline}
+\begin{gather}
+    S_i'(x) = b_i + 2c_i (x - x_i) + 3d_i (x - x_i)^2, \label{eq:d1} \\
+    S_i''(x) = 2c_i + 6d_i (x - x_i) \label{eq:d2}
+\end{gather}
+и потребуем непрерывности этих производных в узлах
+\begin{gather}
+    S_i'(x_i) = S_{i-1}'(x_i), \qquad i = \overline{2, n - 1}, \label{eq:smooth} \\
+    S_i''(x_i) = S_{i-1}''(x_i), \qquad i = \overline{2, n - 1}. \label{eq:smooth2}
+\end{gather}
+Такой сплайн называется кубическим сплайном дефекта~1. Он является непрерывной функцией и имеет непрерывные первую и вторую производные. Условия~\eqref{eq:interp}, \eqref{eq:smooth}--\eqref{eq:smooth2} дают $2(n - 1) + 2(n - 2)$ уравнений для нахождения неизвестных коэффициентов сплайна. Недостающие два условия обычно получают из естественного предположения о нулевой кривизне на концах
+\begin{equation}
+    S_1''(x_1) = 0, \qquad S_{n-1}''(x_n) = 0.
+    \label{eq:natural}
+\end{equation}
+Уравнения~\eqref{eq:interp}, \eqref{eq:smooth}--\eqref{eq:natural} образуют систему линейных алгебраических уравнений для определения $4(n - 1)$ неизвестных коэффициентов:
+\begin{gather}
+    a_i = y_i, \label{eq:a} \\
+    a_i + b_i h_i + c_i h_i^2 + d_i h_i^3 = y_{i+1}, \label{eq:end} \\
+    b_i = b_{i-1} + 2c_{i-1} h_{i-1} + 3d_{i-1} h_{i-1}^2, \label{eq:bcont} \\
+    c_i = c_{i-1} + 3d_{i-1} h_{i-1}, \label{eq:ccont} \\
+    c_1 = 0, \label{eq:c1} \\
+    c_{n-1} + 3d_{n-1} h_{n-1} = 0, \label{eq:cn}
+\end{gather}
+где $h_i = x_{i+1} - x_i$. Эту систему~\eqref{eq:a}--\eqref{eq:cn} можно решать методом исключения Гаусса. Но гораздо выгоднее ее привести к специальному виду. Уравнение~\eqref{eq:a} сразу дает все коэффициенты $a_i$. Из уравнений~\eqref{eq:ccont}, \eqref{eq:cn}, увеличивая в первом из уравнений индекс на единицу, получаем
+\begin{gather}
+    d_i = (c_{i+1} - c_i)/3h_i, \qquad i = \overline{1, n - 2}, \label{eq:d} \\
+    d_{n-1} = -c_{n-1}/3h_{n-1}. \label{eq:dn}
+\end{gather}
+Подставив~\eqref{eq:a}, \eqref{eq:d}--\eqref{eq:dn} в~\eqref{eq:end}, получаем
+\begin{gather}
+    a_i + b_i h_i + c_i h_i^2 + h_i^2 (c_{i+1} - c_i)/3 = y_{i+1}, \notag \\
+    y_i + b_i h_i + \frac{2}{3}\,c_i h_i^2 + \frac{c_{i+1}}{3}\,h_i^2 = y_{i+1}, \notag \\
+    b_i = (y_{i+1} - y_i)/h_i - (c_{i+1} + 2c_i)\,h_i/3, \qquad i = \overline{1, n - 2}, \label{eq:b} \\
+    b_{n-1} = (y_n - y_{n-1})/h_{n-1} - 2c_{n-1} h_{n-1}/3. \label{eq:bn}
+\end{gather}
+Исключим теперь величины $b_i$ из~\eqref{eq:bcont} при помощи~\eqref{eq:d}--\eqref{eq:bn}:
+\begin{multline*}
+    (y_{i+1} - y_i)/h_i - (c_{i+1} + 2c_i)\,h_i/3 = {} \\
+    {} = (y_i - y_{i-1})/h_{i-1} - (c_i + 2c_{i-1})\,h_{i-1}/3 + 2c_{i-1} h_{i-1} + h_{i-1}(c_i - c_{i-1}),
+\end{multline*}
+\begin{equation}
+    h_{i-1} c_{i-1} + 2(h_{i-1} + h_i)\,c_i + h_i c_{i+1} = 3\bigl[(y_{i+1} - y_i)/h_i - (y_i - y_{i-1})/h_{i-1}\bigr].
+    \label{eq:c-eq}
+\end{equation}
+К уравнению~\eqref{eq:c-eq} добавим~\eqref{eq:c1}--\eqref{eq:cn}. Получится система линейных уравнений для коэффициентов $c_i$
+\begin{equation}
+    \begin{cases}
+        c_1 = 0, \\
+        h_{i-1} c_{i-1} + 2(h_{i-1} + h_i)\,c_i + h_i c_{i+1} = {} \\
+        \qquad = 3\bigl[(y_{i+1} - y_i)/h_i - (y_i - y_{i-1})/h_{i-1}\bigr], \quad i = \overline{2, n - 1}, \\
+        c_n = 0.
+    \end{cases}
+    \label{eq:c-system}
+\end{equation}
+Матрица этой системы трехдиагональна, т.\,е. ненулевыми в ней являются только элементы главной диагонали и двух соседних. Такие системы экономно решаются методом прогонки (глава~\ref{ch:sweep}). После нахождения коэффициентов $c_i$ остальные коэффициенты нетрудно вычислить по формулам~\eqref{eq:a}, \eqref{eq:d}--\eqref{eq:bn}.
+
+\section{Построение сплайна по значениям второй производной в узлах}
+
+Рассмотрим более экономичный способ определения значений сплайна. Обозначим $m_i$ значение второй производной в точке $x_i$. Получим формулу вычисления значений кубического сплайна
+\begin{equation}
+    S_i(x) = a_i + b_i (x - x_i) + c_i (x - x_i)^2 + d_i (x - x_i)^3
+    \label{eq:spline2}
+\end{equation}
+на каждом отрезке $[x_i, x_{i+1}]$ по заданным значениям функции $y_i$ и второй производной $m_i$ в узлах $x_i$. На каждом отрезке $[x_i, x_{i+1}]$ имеются четыре параметра $y_i$, $y_{i+1}$, $m_i$, $m_{i+1}$, которые полностью определяют на данном отрезке многочлен третьей степени. Коэффициенты сплайна $a_i$, $b_i$, $c_i$, $d_i$ найдем из следующих требований:
+\begin{equation}
+    \begin{cases}
+        S_i(x_i) = y_i, \\
+        S_i(x_{i+1}) = y_{i+1}, \\
+        S_i''(x_i) = m_i, \\
+        S_i''(x_{i+1}) = m_{i+1}.
+    \end{cases}
+    \label{eq:m-cond}
+\end{equation}
+Из условий~\eqref{eq:m-cond} получаем
+\begin{equation}
+    \begin{cases}
+        a_i = y_i, \\[0.5ex]
+        c_i = \dfrac{m_i}{2}, \\[1.5ex]
+        d_i = \dfrac{m_{i+1} - m_i}{6h_i}, \\[1.5ex]
+        b_i = \dfrac{y_{i+1} - y_i}{h_i} - \dfrac{1}{3}\,h_i m_i - \dfrac{1}{6}\,h_i m_{i+1},
+    \end{cases}
+    \label{eq:m-coef}
+\end{equation}
+где $h_i = x_{i+1} - x_i$. Тогда кубический сплайн~\eqref{eq:spline2} можно записать в виде
+\begin{multline}
+    S_i(x) = m_i\,\frac{x - x_i}{6h_i}\left[h_i^2 - (x - x_i)^2\right] + \frac{m_i}{2}\,(x - x_i)(x - x_{i+1}) + {} \\
+    {} + m_{i+1}\,\frac{x - x_i}{6h_i}\left[(x - x_i)^2 - h_i^2\right] + y_{i+1}\,\frac{x - x_i}{h_i} + y_i\,\frac{x_{i+1} - x}{h_i}.
+    \label{eq:spline-m}
+\end{multline}
+Коэффициенты $m_i$ находятся из условия непрерывности первой производной во внутренних узлах
+\begin{equation}
+    S_i'(x_i) = S_{i-1}'(x_i), \qquad i = \overline{2, n - 1},
+    \label{eq:m-smooth}
+\end{equation}
+из которого получаем
+\begin{multline}
+    m_{i-1}\,\frac{h_{i-1}}{h_i + h_{i-1}} + 2m_i + m_{i+1}\,\frac{h_i}{h_i + h_{i-1}} = {} \\
+    {} = \frac{6y_{i-1}}{h_{i-1}(h_i + h_{i-1})} - \frac{6y_i}{h_i h_{i-1}} + \frac{6y_{i+1}}{h_i (h_i + h_{i-1})}.
+    \label{eq:m-eq}
+\end{multline}
+Обозначим $l_i = \dfrac{h_i}{h_i + h_{i-1}}$, тогда система уравнений~\eqref{eq:m-eq} примет вид:
+\begin{multline}
+    (1 - l_i)\,m_{i-1} + 2m_i + l_i m_{i+1} = {} \\
+    {} = \frac{6y_{i-1}}{h_{i-1}(h_i + h_{i-1})} - \frac{6y_i}{h_i h_{i-1}} + \frac{6y_{i+1}}{h_i (h_i + h_{i-1})}, \quad i = \overline{2, n - 1}.
+    \label{eq:m-system}
+\end{multline}
+Для полной определенности к системе уравнений~\eqref{eq:m-system} необходимо добавить граничные условия
+\begin{equation}
+    m_1 = y''(x_1), \qquad m_n = y''(x_n).
+    \label{eq:m-bc}
+\end{equation}
+В качестве граничных условий~\eqref{eq:m-bc} обычно используют условия нулевой кривизны
+\begin{equation}
+    m_1 = 0, \qquad m_n = 0.
+    \label{eq:m-natural}
+\end{equation}
+Система уравнений~\eqref{eq:m-system}, \eqref{eq:m-natural} имеет трехдиагональную матрицу и решается относительно коэффициентов $m_i$ методом прогонки. После определения коэффициентов $m_i$ можно вычислить значения сплайна по формуле~\eqref{eq:spline-m}. Сплайн~\eqref{eq:spline-m} является кубическим сплайном дефекта~1: он является непрерывной функцией и имеет непрерывные первую и вторую производные.
+
+В программе значение $S(X)$ вычисляется по формуле~\eqref{eq:spline}, а для проверки~--- также по формуле~\eqref{eq:spline-m} с $m_i = 2c_i$ (из~\eqref{eq:m-coef}).
+
+\section{Система для варианта №~11}
+
+Для табл.~\ref{tab:data} все $h_i = h = 0{,}005$, поэтому уравнения~\eqref{eq:c-eq} принимают вид
+\begin{equation*}
+    0{,}005\,c_{i-1} + 0{,}02\,c_i + 0{,}005\,c_{i+1} = 3\left(\frac{y_{i+1} - y_i}{0{,}005} - \frac{y_i - y_{i-1}}{0{,}005}\right),
+\end{equation*}
+$i = 2, 3, 4, 5$.
+Разделенные разности $(y_{i+1} - y_i)/h$ равны $-21{,}818$; $-20{,}812$; $-19{,}872$; $-18{,}994$; $-18{,}170$, откуда правые части:
+\begin{gather*}
+    3(-20{,}812 + 21{,}818) = 3{,}018, \qquad 3(-19{,}872 + 20{,}812) = 2{,}820, \\
+    3(-18{,}994 + 19{,}872) = 2{,}634, \qquad 3(-18{,}170 + 18{,}994) = 2{,}472.
+\end{gather*}
+Итоговая система для $c_1, \ldots, c_6$:
+\begin{equation}
+    \begin{pmatrix}
+        1     & 0     & 0     & 0     & 0     & 0 \\
+        0{,}005 & 0{,}02 & 0{,}005 & 0     & 0     & 0 \\
+        0     & 0{,}005 & 0{,}02 & 0{,}005 & 0     & 0 \\
+        0     & 0     & 0{,}005 & 0{,}02 & 0{,}005 & 0 \\
+        0     & 0     & 0     & 0{,}005 & 0{,}02 & 0{,}005 \\
+        0     & 0     & 0     & 0     & 0     & 1
+    \end{pmatrix}
+    \begin{pmatrix} c_1 \\ c_2 \\ c_3 \\ c_4 \\ c_5 \\ c_6 \end{pmatrix}
+    =
+    \begin{pmatrix} 0 \\ 3{,}018 \\ 2{,}820 \\ 2{,}634 \\ 2{,}472 \\ 0 \end{pmatrix}.
+    \label{eq:var11-system}
+\end{equation}

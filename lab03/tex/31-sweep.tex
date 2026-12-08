@@ -1,0 +1,224 @@
+\chapter{Метод прогонки}
+\label{ch:sweep}
+
+\section{Описание метода}
+
+Метод прогонки применяется для решения систем линейных алгебраических уравнений с трехдиагональной матрицей. Пусть система уравнений имеет вид:
+\begin{equation}
+    a_i x_{i-1} + b_i x_i + c_i x_{i+1} = d_i, \qquad 1 \le i \le n,
+    \label{eq:tridiag}
+\end{equation}
+причем $a_1 = c_n = 0$. Матрица этой системы трехдиагональна, т.\,е. ненулевыми в ней являются только элементы главной диагонали и двух соседних
+\begin{equation*}
+    \begin{pmatrix}
+        b_1 & c_1 & 0 & 0 & 0 & \ldots & 0 & 0 \\
+        a_2 & b_2 & c_2 & 0 & 0 & \ldots & 0 & 0 \\
+        0 & a_3 & b_3 & c_3 & 0 & \ldots & 0 & 0 \\
+        \ldots & \ldots & \ldots & \ldots & \ldots & \ldots & \ldots & \ldots \\
+        0 & 0 & 0 & 0 & 0 & \ldots & a_n & b_n
+    \end{pmatrix}.
+\end{equation*}
+Решение системы уравнений~\eqref{eq:tridiag} ищем в виде
+\begin{equation}
+    x_i = p_i x_{i+1} + q_i.
+    \label{eq:pq}
+\end{equation}
+Используя выражение~\eqref{eq:pq} для узла с номером $i - 1$, исключим неизвестное $x_{i-1}$ из $i$-го уравнения системы~\eqref{eq:tridiag}
+\begin{equation*}
+    a_i (p_{i-1} x_i + q_{i-1}) + b_i x_i + c_i x_{i+1} = d_i,
+\end{equation*}
+откуда получим
+\begin{equation}
+    x_i = -\frac{c_i}{a_i p_{i-1} + b_i}\,x_{i+1} + \frac{d_i - a_i q_{i-1}}{a_i p_{i-1} + b_i}.
+    \label{eq:xi}
+\end{equation}
+Сравнивая соотношение~\eqref{eq:xi} с~\eqref{eq:pq}, выводим рекуррентные формулы для прогоночных коэффициентов
+\begin{equation}
+    p_i = -\frac{c_i}{a_i p_{i-1} + b_i}, \qquad
+    q_i = \frac{d_i - a_i q_{i-1}}{a_i p_{i-1} + b_i},
+    \label{eq:pqi}
+\end{equation}
+вычисление которых составляет прямой ход метода прогонки. По формулам~\eqref{eq:pqi} вычисляются $p_i$ и $q_i$ для $i = 2, 3, \ldots, n$. Для определения коэффициентов $p_1$ и $q_1$ возьмем первое уравнение системы~\eqref{eq:tridiag}
+\begin{equation*}
+    b_1 x_1 + c_1 x_2 = d_1
+\end{equation*}
+и разрешим его относительно $x_1$:
+\begin{equation}
+    x_1 = \frac{1}{b_1}\,(-c_1 x_2 + d_1).
+    \label{eq:x1}
+\end{equation}
+Сравнивая~\eqref{eq:x1} с~\eqref{eq:pq} при $i = 1$, получаем
+\begin{equation}
+    p_1 = -\frac{c_1}{b_1}, \qquad q_1 = \frac{d_1}{b_1}.
+    \label{eq:pq1}
+\end{equation}
+Обратный ход начинается с определения $x_n$. Возьмем последнее уравнение системы~\eqref{eq:tridiag} и формулу~\eqref{eq:pq} при $i = n - 1$. Получится система двух уравнений с двумя неизвестными $x_n$, $x_{n-1}$
+\begin{equation*}
+    \begin{cases}
+        a_n x_{n-1} + b_n x_n = d_n, \\
+        x_{n-1} = p_{n-1} x_n + q_{n-1},
+    \end{cases}
+\end{equation*}
+из которой находим
+\begin{equation}
+    x_n = q_n.
+    \label{eq:xn}
+\end{equation}
+Затем воспользуемся рекуррентными формулами~\eqref{eq:pq} для обратного хода и найдем последовательно $x_i$ для $i = n - 1, n - 2, \ldots, 1$.
+
+\section{Пример вычисления}
+
+Систему~\eqref{eq:c-system} решаем методом прогонки: неизвестные $x_i$ в~\eqref{eq:tridiag}~--- это коэффициенты сплайна $c_i$. Чтобы не путать коэффициенты системы~\eqref{eq:tridiag} с коэффициентами сплайна, здесь и в программе обозначим их заглавными буквами $A_i$, $B_i$, $C_i$, $D_i$. Для системы~\eqref{eq:c-system}
+\begin{gather*}
+    A_1 = 0, \quad B_1 = 1, \quad C_1 = 0, \quad D_1 = 0; \\
+    A_n = 0, \quad B_n = 1, \quad C_n = 0, \quad D_n = 0; \\
+    A_i = h_{i-1}, \quad B_i = 2(h_{i-1} + h_i), \quad C_i = h_i, \\
+    D_i = 3\bigl[(y_{i+1} - y_i)/h_i - (y_i - y_{i-1})/h_{i-1}\bigr], \qquad i = \overline{2, n - 1}.
+\end{gather*}
+
+Начальные коэффициенты~\eqref{eq:pq1}: $p_1 = -0/1 = 0$, $q_1 = 0/1 = 0$.
+
+Прямой ход, $i = 2$ и $i = 3$:
+\begin{gather*}
+    A_2 p_1 + B_2 = 0{,}005 \cdot 0 + 0{,}02 = 0{,}02, \\
+    p_2 = -\frac{0{,}005}{0{,}02} = -0{,}25, \qquad
+    q_2 = \frac{3{,}018 - 0}{0{,}02} = 150{,}9, \\
+    A_3 p_2 + B_3 = 0{,}005 \cdot (-0{,}25) + 0{,}02 = 0{,}01875, \\
+    p_3 = -\frac{0{,}005}{0{,}01875} = -0{,}266667, \\
+    q_3 = \frac{2{,}820 - 0{,}005 \cdot 150{,}9}{0{,}01875} = \frac{2{,}0655}{0{,}01875} = 110{,}16.
+\end{gather*}
+Обратный ход: так как $A_6 = C_6 = D_6 = 0$, $B_6 = 1$, то $c_6 = q_6 = 0$, далее
+\begin{gather*}
+    c_5 = p_5 c_6 + q_5 = 102{,}568421, \\
+    c_4 = p_4 c_5 + q_4 = -0{,}267857 \cdot 102{,}568421 + 111{,}6 = 84{,}126316.
+\end{gather*}
+
+Коэффициенты сплайна на отрезке $[x_2, x_3]$, содержащем $X$, по формулам~\eqref{eq:a}, \eqref{eq:d}, \eqref{eq:b}:
+\begin{gather*}
+    a_2 = y_2 = 4{,}72261, \qquad c_2 = 128{,}968421, \\
+    d_2 = \frac{c_3 - c_2}{3h} = \frac{87{,}726316 - 128{,}968421}{0{,}015} = -2749{,}473684, \\
+    b_2 = \frac{y_3 - y_2}{h} - \frac{(c_3 + 2c_2)\,h}{3}, \\
+    b_2 = -20{,}812 - \frac{345{,}663158 \cdot 0{,}005}{3} = -21{,}388105.
+\end{gather*}
+Значение сплайна~\eqref{eq:spline} в точке $X = 0{,}2165$, $t = X - x_2 = 0{,}0015$:
+\begin{multline*}
+    S_2(X) = a_2 + b_2 t + c_2 t^2 + d_2 t^3 = {} \\
+    {} = 4{,}72261 - 0{,}0320822 + 0{,}0002902 - 0{,}0000093 = 4{,}690809.
+\end{multline*}
+
+\section{Результаты вычислений}
+
+Прямой ход прогонки приведен в табл.~\ref{tab:forward}, обратный ход~--- в табл.~\ref{tab:backward}, коэффициенты сплайна~--- в табл.~\ref{tab:coefs}.
+
+\begin{table}[H]
+    \caption{Прямой ход метода прогонки}
+    \label{tab:forward}
+    \centering
+    \small
+    \begin{tabular}{|c|c|c|c|c|c|c|}
+        \hline
+        $i$ & $A_i$ & $B_i$ & $C_i$ & $D_i$ & $p_i$ & $q_i$ \\
+        \hline
+        1 & $0$ & $1$ & $0$ & $0$ & $0$ & $0$ \\
+        2 & $0{,}005$ & $0{,}02$ & $0{,}005$ & $3{,}018$ & $-0{,}250000000$ & $150{,}900000000$ \\
+        3 & $0{,}005$ & $0{,}02$ & $0{,}005$ & $2{,}820$ & $-0{,}266666667$ & $110{,}160000000$ \\
+        4 & $0{,}005$ & $0{,}02$ & $0{,}005$ & $2{,}634$ & $-0{,}267857143$ & $111{,}600000000$ \\
+        5 & $0{,}005$ & $0{,}02$ & $0{,}005$ & $2{,}472$ & $-0{,}267942584$ & $102{,}568421053$ \\
+        6 & $0$ & $1$ & $0$ & $0$ & $0$ & $0$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{table}[H]
+    \caption{Обратный ход метода прогонки: коэффициенты $c_i$ и вторые производные $m_i = 2c_i$}
+    \label{tab:backward}
+    \centering
+    \begin{tabular}{|c|c|c|c|}
+        \hline
+        $i$ & $x_i$ & $c_i$ & $m_i = S''(x_i)$ \\
+        \hline
+        6 & $0{,}235$ & $0$ & $0$ \\
+        5 & $0{,}230$ & $102{,}568421053$ & $205{,}136842$ \\
+        4 & $0{,}225$ & $84{,}126315789$ & $168{,}252632$ \\
+        3 & $0{,}220$ & $87{,}726315790$ & $175{,}452632$ \\
+        2 & $0{,}215$ & $128{,}968421053$ & $257{,}936842$ \\
+        1 & $0{,}210$ & $0$ & $0$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{table}[H]
+    \caption{Коэффициенты кубического сплайна}
+    \label{tab:coefs}
+    \centering
+    \small
+    \begin{tabular}{|c|c|c|c|c|c|}
+        \hline
+        $i$ & $[x_i, x_{i+1}]$ & $a_i$ & $b_i$ & $c_i$ & $d_i$ \\
+        \hline
+        1 & $[0{,}210;\ 0{,}215]$ & $4{,}83170$ & $-22{,}032947368$ & $0$ & $8597{,}894736839$ \\
+        2 & $[0{,}215;\ 0{,}220]$ & $4{,}72261$ & $-21{,}388105263$ & $128{,}968421053$ & $-2749{,}473684205$ \\
+        3 & $[0{,}220;\ 0{,}225]$ & $4{,}61855$ & $-20{,}304631579$ & $87{,}726315790$ & $-240{,}000000003$ \\
+        4 & $[0{,}225;\ 0{,}230]$ & $4{,}51919$ & $-19{,}445368421$ & $84{,}126315789$ & $1229{,}473684211$ \\
+        5 & $[0{,}230;\ 0{,}235]$ & $4{,}42422$ & $-18{,}511894737$ & $102{,}568421053$ & $-6837{,}894736842$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Точка $X = 0{,}2165$ лежит на отрезке $[x_2, x_3]$. Значение сплайна по формуле~\eqref{eq:spline} и по формуле~\eqref{eq:spline-m} совпадает:
+\begin{equation*}
+    S(0{,}2165) = 4{,}690808742 \approx 4{,}69081.
+\end{equation*}
+
+График сплайна приведен на рис.~\ref{fig:spline}, график его второй производной~--- на рис.~\ref{fig:spline-d2}.
+
+\pgfplotsset{
+    lab3axis/.style={
+        width=13cm, height=7.5cm,
+        xlabel={$x$},
+        grid=major,
+        scaled x ticks=false, scaled y ticks=false,
+        xtick={0.210,0.215,0.220,0.225,0.230,0.235},
+        /pgf/number format/.cd, use comma, fixed, 1000 sep={},
+    },
+}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[lab3axis, ylabel={$y$},
+            xmin=0.2085, xmax=0.2365, ymin=4.3, ymax=4.86,
+            xticklabel style={/pgf/number format/precision=3, /pgf/number format/fixed zerofill},
+            yticklabel style={/pgf/number format/precision=1, /pgf/number format/fixed zerofill},
+        ]
+            \addplot[blue, thick, domain=0:0.005, samples=40] ({0.210 + x}, {4.83170 - 22.032947368*x + 8597.894736839*x^3});
+            \addplot[blue, thick, domain=0:0.005, samples=40] ({0.215 + x}, {4.72261 - 21.388105263*x + 128.968421053*x^2 - 2749.473684205*x^3});
+            \addplot[blue, thick, domain=0:0.005, samples=40] ({0.220 + x}, {4.61855 - 20.304631579*x + 87.726315790*x^2 - 240.000000003*x^3});
+            \addplot[blue, thick, domain=0:0.005, samples=40] ({0.225 + x}, {4.51919 - 19.445368421*x + 84.126315789*x^2 + 1229.473684211*x^3});
+            \addplot[blue, thick, domain=0:0.005, samples=40] ({0.230 + x}, {4.42422 - 18.511894737*x + 102.568421053*x^2 - 6837.894736842*x^3});
+            \addplot[only marks, mark=*, mark size=2pt, black] coordinates {
+                (0.210,4.83170) (0.215,4.72261) (0.220,4.61855) (0.225,4.51919) (0.230,4.42422) (0.235,4.33337)
+            };
+            \addplot[only marks, mark=square*, mark size=2.5pt, red] coordinates {(0.2165,4.690808742)};
+            \node[red, anchor=south west] at (axis cs:0.2165,4.690808742) {$S(X) = 4{,}69081$};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Кубический сплайн: узлы таблицы (точки) и значение в точке $X = 0{,}2165$ (квадрат)}
+    \label{fig:spline}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[lab3axis, ylabel={$S''(x)$},
+            xmin=0.2085, xmax=0.2365, ymin=-20, ymax=280,
+            xticklabel style={/pgf/number format/precision=3, /pgf/number format/fixed zerofill},
+        ]
+            \addplot[blue, thick, mark=*, mark size=1.5pt] coordinates {
+                (0.210,0) (0.215,257.936842) (0.220,175.452632) (0.225,168.252632) (0.230,205.136842) (0.235,0)
+            };
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Вторая производная сплайна: непрерывная ломаная с $S''(x_1) = S''(x_6) = 0$}
+    \label{fig:spline-d2}
+\end{figure}
